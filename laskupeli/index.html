@@ -206,7 +206,7 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
   </div>
   <div class="foot">
     <button id="parentBtn">Aikuisille</button>
-    <span class="row" style="gap:10px"><button class="ib" id="voiceHome" aria-label="Kertoja päälle tai pois"></button><button class="ib" id="sndHome" aria-label="Äänitehosteet päälle tai pois"></button></span>
+    <span class="row" style="gap:10px"><button class="ib" id="fullBtn" aria-label="Koko näyttö"></button><button class="ib" id="voiceHome" aria-label="Kertoja päälle tai pois"></button><button class="ib" id="sndHome" aria-label="Äänitehosteet päälle tai pois"></button></span>
   </div>
 </section>
 
@@ -378,8 +378,49 @@ function renderSnd(){const b=$('#sndHome');b.innerHTML=S.sound?SPK_ON:SPK_OFF;b.
 
 /* ---------- screens ---------- */
 let scene='home';
-function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scene=id}
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scene=id;syncScreen()}
 function renderHome(){$('#hSkills').textContent=S.unlocked+'/'+MAXL;$('#hStars').textContent=S.stars;$('#hHits').textContent=S.hits;renderSnd()}
+// Keep the screen awake during rounds and rewards, or while explicitly fullscreen.
+const fullBtn=$('#fullBtn'),root=document.documentElement;
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+let screenLock=null,requesting=false;
+function wantsLock(){
+ return !document.hidden&&(isFull()||scene==='play'||scene==='game');
+}
+async function syncScreen(){
+ const full=isFull();
+ fullBtn.title=full?'Poistu koko näytöstä':'Koko näyttö';
+ fullBtn.setAttribute('aria-label',fullBtn.title);
+ const corners=full?'M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6':'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6';
+ fullBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="'+corners+'"/></svg>';
+ if(!wantsLock()){
+  const old=screenLock;screenLock=null;
+  if(old)await old.release().catch(()=>{});
+  return;
+ }
+ if(screenLock||requesting||!navigator.wakeLock)return;
+ requesting=true;
+ try{
+  const lock=await navigator.wakeLock.request('screen');
+  if(!wantsLock()){await lock.release();return}
+  screenLock=lock;
+  lock.addEventListener('release',()=>{if(screenLock===lock)screenLock=null});
+ }catch{/* Power saving or browser policy may prevent a wake lock. */}
+ finally{requesting=false}
+}
+function fullscreenError(){toast('Koko näyttö ei ole käytettävissä','Kokeile: Jaa → Lisää Koti-valikkoon')}
+document.addEventListener('webkitfullscreenerror',fullscreenError);
+fullBtn.onclick=async()=>{
+ try{
+  if(isFull())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root);
+ }catch{fullscreenError()}
+};
+for(const event of ['fullscreenchange','webkitfullscreenchange','visibilitychange'])
+ document.addEventListener(event,syncScreen);
+window.addEventListener('pageshow',syncScreen);
+document.addEventListener('pointerdown',()=>{if(!screenLock&&wantsLock())syncScreen()});
+syncScreen();
 function toast(t,s){const e=$('#toast');e.innerHTML='';e.append(t);if(s){const m=document.createElement('small');m.textContent=s;e.append(m)}e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 
 /* mastery of a skill: 0..1 */
