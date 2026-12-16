@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Albertin laskupeli</title>
-<meta name="claude:search" content="A Finnish first-grade math practice game for a child: addition, subtraction, doubles, halving, comparing numbers, multiplication and division, answered on a big touch number pad. A spiral adventure mode unlocks new skills and mixes in old ones, and unlocked skills can be practised separately. After every ten tasks the child picks a reward game: a cannon that knocks snowmen off towers, or a rapid-fire snowball battle against a swarm of snowmen.">
+<meta name="claude:search" content="A Finnish first-grade math practice game for a child: addition, subtraction, doubles, halving, comparing numbers, multiplication and division, answered on a big touch number pad. A spiral adventure mode unlocks new skills and mixes in old ones, and unlocked skills can be practised separately. After every ten tasks the child picks a reward game: snow towers, snowball battle, car chase or a three-lane bunny run.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -120,10 +120,12 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
 @keyframes pop{from{transform:scale(0)}70%{transform:scale(1.3)}}
 #done p{font-size:23px;margin:0;color:var(--plum)}
 #unl{background:var(--acc);color:#fff;border-radius:18px;padding:8px 18px;font-weight:800;font-size:20px;display:none}
-.pick{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:6px}
-.pick button{background:var(--card);color:var(--ink);border-radius:24px;padding:10px 10px 12px;width:clamp(140px,29vw,240px);box-shadow:0 7px 0 #d94f86;border:4px solid var(--acc);display:flex;flex-direction:column;align-items:center;gap:4px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:min(100%,500px);margin:6px auto 0}
+@media(min-width:760px) and (orientation:landscape){.pick{grid-template-columns:repeat(4,1fr);width:min(100%,1020px)}}
+#done{justify-content:safe center}
+.pick button{background:var(--card);color:var(--ink);border-radius:24px;padding:10px 10px 12px;width:100%;box-shadow:0 7px 0 #d94f86;border:4px solid var(--acc);display:flex;flex-direction:column;align-items:center;gap:4px}
 .pick button:active{transform:translateY(5px);box-shadow:0 2px 0 #d94f86}
-.pick svg{width:100%;height:auto;border-radius:16px}
+.pick svg{width:100%;height:auto;max-height:16vh;border-radius:16px}
 .pick b{font-size:clamp(16px,4.6vw,22px);line-height:1.1;overflow-wrap:anywhere}
 .pick span{font-size:16px;color:var(--soft);line-height:1.1}
 /* game */
@@ -250,6 +252,7 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
     <button id="gTower"><svg viewBox="0 0 220 120"><rect width="220" height="120" fill="#c9b8ff"/><path d="M0 98h220v22H0z" fill="#f7f4ff"/><g transform="translate(36 90) rotate(-30)"><rect x="-6" y="-9" width="52" height="18" rx="6" fill="#8a7be0"/></g><circle cx="34" cy="94" r="11" fill="#f08cb8"/><rect x="130" y="58" width="8" height="40" fill="#f6c98f"/><rect x="176" y="58" width="8" height="40" fill="#f6c98f"/><rect x="124" y="50" width="66" height="8" fill="#f9d6a5"/><circle cx="157" cy="38" r="9" fill="#fff"/><circle cx="157" cy="25" r="7" fill="#fff"/><rect x="151" y="13" width="12" height="7" fill="#ff8fc7"/><circle cx="157" cy="88" r="9" fill="#fff"/><circle cx="157" cy="75" r="7" fill="#fff"/><rect x="151" y="63" width="12" height="7" fill="#3b2a4a"/><g fill="#fff"><circle cx="80" cy="50" r="3"/><circle cx="100" cy="44" r="3"/></g></svg><b>Tykki ja tornit</b><span id="gTowerS"></span></button>
     <button id="gSwarm"><svg viewBox="0 0 220 120"><rect width="220" height="120" fill="#c9b8ff"/><path d="M0 70h220v50H0z" fill="#f7f4ff"/><rect x="8" y="64" width="40" height="40" rx="6" fill="#e6defc"/><circle cx="40" cy="62" r="10" fill="#8a7be0"/><g fill="#fff"><circle cx="70" cy="64" r="5"/><circle cx="92" cy="72" r="5"/><circle cx="114" cy="80" r="5"/></g><g fill="#fff" stroke="#e3dcf7"><circle cx="150" cy="84" r="11"/><circle cx="150" cy="68" r="8"/><circle cx="185" cy="100" r="11"/><circle cx="185" cy="84" r="8"/><circle cx="196" cy="62" r="9"/><circle cx="196" cy="48" r="7"/></g><rect x="144" y="54" width="12" height="7" fill="#8fc1ff"/><rect x="179" y="70" width="12" height="7" fill="#ff8fc7"/></svg><b>Lumipallosota</b><span id="gSwarmS"></span></button>
     <button id="gChase"><svg viewBox="0 0 220 120"><rect width="220" height="120" fill="#c9b8ff"/><path d="M0 92h220v28H0z" fill="#f7f4ff"/><path d="M0 104h220" stroke="#e2d9fb" stroke-width="3" stroke-dasharray="14 10"/><g transform="translate(150 70)"><rect x="-30" y="-6" width="64" height="20" rx="7" fill="#e5484d"/><rect x="-12" y="-20" width="30" height="16" rx="5" fill="#e5484d"/><rect x="-8" y="-17" width="22" height="10" rx="3" fill="#bfe3ff"/><circle cx="-16" cy="16" r="8" fill="#3b2a4a"/><circle cx="22" cy="16" r="8" fill="#3b2a4a"/><rect x="-46" y="-12" width="22" height="9" rx="4" fill="#8a7be0" transform="rotate(-12 -30 -8)"/></g><g fill="#fff"><circle cx="96" cy="64" r="4"/><circle cx="80" cy="60" r="4"/></g><g fill="#fff" stroke="#e3dcf7"><circle cx="40" cy="74" r="20"/><circle cx="40" cy="44" r="14"/></g><path d="M31 37l7 3M49 37l-7 3" stroke="#3b2a4a" stroke-width="3" stroke-linecap="round"/><ellipse cx="40" cy="51" rx="6" ry="4" fill="#3b2a4a"/></svg><b>Takaa-ajo</b><span id="gChaseS"></span></button>
+    <button id="gBunny"><svg viewBox="0 0 220 120"><rect width="220" height="120" fill="#c9b8ff"/><path fill="#d7efff" d="M0 50h220v70H0z"/><path fill="#acdbff" d="M92 50h36l75 70H17z"/><g fill="#c19aff"><rect x="94" y="31" width="12" height="42" rx="6"/><rect x="114" y="31" width="12" height="42" rx="6"/><circle cx="110" cy="73" r="23"/><circle cx="110" cy="93" r="19"/></g><rect x="87" y="78" width="46" height="8" rx="4" fill="#ef3968"/><circle fill="white" cx="110" cy="98" r="8"/><text x="146" y="65" font-size="38">🥕</text></svg><b>Pupuloikka</b><span id="gBunnyS"></span></button>
   </div>
 </section>
 
@@ -579,7 +582,7 @@ function finish(){
  const u=$('#unl');if(S.unlocked>round.startUnl){u.style.display='block';u.textContent='Uusi taito avattu: '+LV[S.unlocked]+'. Sitä voi nyt harjoitella myös erikseen!'}else u.style.display='none';
  round.shots=3+Math.ceil(st/3);round.secs=Math.round(25+st*2.5);
  $('#doneMsg').textContent=`${st}/10 tähteä! Valitse palkintopeli:`;
- $('#gTowerS').textContent=round.shots+' tykinkuulaa';$('#gSwarmS').textContent=round.secs+' sekuntia';$('#gChaseS').textContent=round.secs+' sekuntia';
+ $('#gTowerS').textContent=round.shots+' tykinkuulaa';$('#gSwarmS').textContent=round.secs+' sekuntia';$('#gBunnyS').textContent=$('#gChaseS').textContent=round.secs+' sekuntia';
  say(st>=8?'Mahtavaa! Valitse palkintopeli!':'Hyvää työtä! Valitse palkintopeli!');
 }
 
@@ -603,6 +606,7 @@ $('#sndHome').onclick=()=>{S.sound=!S.sound;save();renderSnd()};
 $('#gTower').onclick=()=>startGame('tower',round?round.shots:4);
 $('#gSwarm').onclick=()=>startGame('swarm',round?round.secs:30);
 $('#gChase').onclick=()=>startGame('chase',round?round.secs:30);
+$('#gBunny').onclick=()=>startGame('bunny',round?round.secs:30);
 $('#againBtn').onclick=()=>{const sk=round?round.skill:0;endGame();startRound(sk)};
 $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
@@ -659,7 +663,7 @@ function gSize(){const d=Math.min(2,devicePixelRatio||1);GW=innerWidth;GH=innerH
 function toW(e){const r=gc.getBoundingClientRect();return{x:(e.clientX-r.left-OX)/SC,y:(e.clientY-r.top-OY)/SC}}
 function startGame(mode,amount){
  endGame();show('game');worldDims();gSize();$('#gend').classList.remove('on');$('#gtip').style.opacity=1;
- if(mode==='tower')startTower(amount);else if(mode==='chase')startChase(amount);else startSwarm(amount);
+ if(mode==='tower')startTower(amount);else if(mode==='chase')startChase(amount);else if(mode==='bunny')startBunny(amount);else startSwarm(amount);
  if(GM){GM.last=performance.now();requestAnimationFrame(gLoop)}
 }
 function endGame(){if(GM){GM.run=false;if(GM.eng){Matter.Composite.clear(GM.eng.world);Matter.Engine.clear(GM.eng)}GM=null}}
@@ -992,6 +996,113 @@ function startChase(secs){
 }
 
 if(location.hash==='#test')window.__lp=()=>GM;
+/* ---------- reward 4: Pupuloikka ---------- */
+function startBunny(secs){
+ const g=GM={mode:'bunny',run:true,acc:0,parts:[],floats:[],t:0,score:0,lane:0,x:0,jump:0,bump:0,dist:0,rows:[]};
+ const tip=$('#gtip'),score=$('#score');
+ tip.textContent='Kerää porkkanoita! Pyyhkäise sivulle tai hyppää pyyhkäisemällä ylös.';
+ score.textContent='🥕 0';
+ $('#balls').innerHTML='<span class="tbar"><i id="tfill"></i></span>';
+ const timer=$('#tfill');
+ let origin=null,next=0,lastLane=0;
+ g.act=dir=>{
+  if(g.over)return;
+  if(dir)g.lane=Math.max(-1,Math.min(1,g.lane+dir));
+  else if(!g.jump)g.jump=52;
+ };
+ g.down=p=>{origin=p};
+ g.move=p=>{
+  if(!origin)return;
+  const dx=p.x-origin.x,dy=p.y-origin.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))*SC<20)return;
+  if(Math.abs(dx)>Math.abs(dy))g.act(Math.sign(dx));
+  else if(dy<0)g.act(0);
+  origin=null;
+ };
+ g.up=p=>{if(p)g.move(p);origin=null};
+ const width=W*.24,base=H*.81,scale=z=>.22+.78*z;
+ const X=(lane,z)=>W/2+lane*width*scale(z),Y=z=>H*(.28+.53*z*z);
+ g.step=()=>{
+  if(g.over)return;
+  const progress=++g.t/(secs*60);
+  timer.style.width=(100-progress*100)+'%';
+  if(g.t===240)tip.style.opacity=0;
+  if(g.jump)g.jump--;
+  if(g.bump)g.bump--;
+  g.x+=Math.sign(g.lane-g.x)*Math.min(.14,Math.abs(g.lane-g.x));
+  g.dist+=(1+progress*.55)/(g.bump?360:180);
+  if(g.dist>=next){
+   // The carrot trail never moves more than one lane at a time.
+   const lane=next?Math.max(-1,Math.min(1,lastLane+rnd(-1,1))):0;
+   const log=lane===0?(Math.random()<.5?-1:1):0;
+   g.rows.push({at:next,lane,log:next?log:null});
+   lastLane=lane;next+=.52;
+  }
+  tickFx(g);
+  for(const row of g.rows){
+   if(row.done||g.dist-row.at<1)continue;
+   row.done=true;
+   const x=X(g.lane,1);
+   if(row.lane===g.lane){
+    row.taken=true;score.textContent='🥕 '+(++g.score);sfx.star(g.score%8);
+    puff(x,base-40,12,'#ff912a');g.floats.push({x,y:base-100,l:1});
+   }else if(row.log===g.lane&&!g.jump){
+    g.bump=32;sfx.thud(.3);puff(x,base,24,'#fff',10);
+   }
+  }
+  g.rows=g.rows.filter(row=>g.dist-row.at<1.22);
+  if(progress>=1){sfx.level();gameOver('Maalissa!', 'Porkkanoita kerätty: '+g.score)}
+ };
+ g.draw=t=>{
+  worldBg(t);gx.save();
+  hills(H*.24,20,'#88b6d6');hills(H*.28,12,'#d7efff');
+  function strip(a,b,color){
+   gx.fillStyle=color;gx.beginPath();gx.moveTo(X(a,0),Y(0));gx.lineTo(X(b,0),Y(0));
+   gx.lineTo(X(b,1.22),Y(1.22));gx.lineTo(X(a,1.22),Y(1.22));gx.fill();
+  }
+  strip(-1.5,1.5,'#fff');strip(-1.46,1.46,'#badff6');strip(-.49,.49,'#d0ecff');
+  for(let i=0;i<9;i++){
+   const z=(i+(g.dist*7)%1)/7,s=scale(z);
+   for(const side of [-1,1]){
+    const x=X(side*1.82,z),y=Y(z);
+    gx.fillStyle='#146078';tree(x,y,120*s);gx.fillStyle='white';tree(x,y-38*s,84*s);
+    gx.fillRect(X(side*.5,z)-3*s,y,6*s,22*s);
+   }
+  }
+  for(const row of [...g.rows].reverse()){
+   const z=g.dist-row.at,s=scale(z);
+   if(row.log!==null){
+    gx.save();gx.translate(X(row.log,z),Y(z));gx.scale(s,s);
+    gx.fillStyle='#743e32';rr(-57,-38,114,38,16);gx.fillStyle='#f6bd75';rr(26,-34,26,30,13);
+    gx.fillStyle='white';rr(-54,-42,96,12,6);gx.restore();
+   }
+   if(!row.taken){
+    gx.save();gx.translate(X(row.lane,z),Y(z)-30*s);gx.scale(s,s);gx.rotate(.4);
+    gx.fillStyle='#168858';for(const a of [-.6,0,.6]){gx.save();gx.rotate(a);rr(-6,-46,12,32,6);gx.restore()}
+    gx.fillStyle='#ff7915';gx.beginPath();gx.moveTo(-20,-8);gx.bezierCurveTo(-22,-31,22,-31,20,-8);gx.lineTo(0,30);gx.fill();
+    gx.fillStyle='#ffca56';rr(-16,-10,17,5,2);rr(0,1,13,5,2);gx.restore();
+   }
+  }
+  gx.translate(X(g.x,1),base);
+  gx.fillStyle='#36639155';rr(-38,-7,76,15,7);
+  gx.translate(0,-(g.jump?110*Math.sin(Math.PI*g.jump/52):Math.abs(Math.sin(g.t*.2))*9));
+  gx.rotate(g.bump?Math.sin(g.t)*.18:g.x*.06);
+  gx.fillStyle='#986dd4';
+  for(const side of [-1,1]){
+   rr(side*15-9,-114,18,55,9);rr(side*20-12,-19+side*5*Math.sin(g.t*.3),24,19,10);
+  }
+  gx.fillStyle='#c19aff';rr(-29,-59,58,51,25);rr(-34,-83,68,46,22);
+  gx.fillStyle='#ef3968';rr(-35,-48,70,12,6);rr(-34,-46,13,32,6);
+  gx.fillStyle='white';rr(-12,-32,24,24,12);
+  gx.restore();drawFx(g);
+ };
+}
+document.addEventListener('keydown',e=>{
+ if(GM?.mode!=='bunny'||GM.over)return;
+ const dir={ArrowLeft:-1,ArrowRight:1,ArrowUp:0,' ':0}[e.key];
+ if(dir!==undefined){e.preventDefault();if(!e.repeat)GM.act(dir)}
+});
+
 bgSize();requestAnimationFrame(bgLoop);renderHome();
 }
 </script>
