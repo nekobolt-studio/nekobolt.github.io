@@ -45,6 +45,8 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
 .chip b{color:var(--acc)}
 .hbtns{display:flex;flex-direction:column;gap:16px;align-items:center}
 #home .foot{display:flex;width:100%;justify-content:space-between;align-items:center;margin-top:10px}
+#verBtn{background:none;color:#6b4f99;opacity:.5;font-size:11px;padding:8px 4px;letter-spacing:.02em;white-space:nowrap}
+@media(max-width:430px){#verBtn .vd{display:none}}
 #parentBtn{background:none;color:#6b4f99;text-decoration:underline;font-size:16px;padding:10px}
 /* skills */
 #skills header,#play header{display:flex;align-items:center;gap:10px}
@@ -214,6 +216,7 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
   </div>
   <div class="foot">
     <button id="parentBtn">Aikuisille</button>
+    <button id="verBtn" aria-label="Versio"></button>
     <span class="row" style="gap:10px"><button class="ib" id="fullBtn" aria-label="Koko näyttö"></button><button class="ib" id="voiceHome" aria-label="Kertoja päälle tai pois"></button><button class="ib" id="sndHome" aria-label="Äänitehosteet päälle tai pois"></button></span>
   </div>
 </section>
@@ -250,7 +253,7 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
 </section>
 
 <section id="done" class="scr">
-  <h2>Kierros valmis!</h2>
+  <h2 id="doneH">Kierros valmis!</h2>
   <div id="stars"></div>
   <div id="unl"></div>
   <p id="doneMsg"></p>
@@ -288,6 +291,7 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
   <h4>Vaikeimmat laskut nyt</h4>
   <div class="hard" id="pHard"></div>
   <p class="note" id="pSave"></p>
+  <p class="note" id="pVer"></p>
   <div class="row" style="justify-content:space-between;margin-top:18px"><button id="resetBtn">Nollaa edistyminen</button><button class="big" id="pClose" style="font-size:22px;padding:8px 28px">Valmis</button></div>
 </div></div>
 
@@ -607,8 +611,8 @@ function finish(){
  round.res.forEach((r,i)=>{if(r===1)setTimeout(()=>sfx.star(i),i*120)});
  const u=$('#unl');if(S.unlocked>round.startUnl){u.style.display='block';u.textContent='Uusi taito avattu: '+LV[S.unlocked]+'. Sitä voi nyt harjoitella myös erikseen!'}else u.style.display='none';
  round.shots=10+Math.ceil(st/2);round.secs=Math.round(60+st*3);
- $('#doneMsg').textContent=`${st}/10 tähteä! Valitse palkintopeli:`;
- $('#gTowerS').textContent=round.secs+' sekuntia';$('#gSwarmS').textContent=round.secs+' sekuntia';$('#gPinS').textContent=$('#gStarsS').textContent=$('#gBunnyS').textContent=$('#gChaseS').textContent=round.secs+' sekuntia';
+ $('#doneH').textContent='Kierros valmis!';$('#doneMsg').textContent=`${st}/10 tähteä! Valitse palkintopeli:`;
+ secsLabels();
  say(st>=8?'Mahtavaa! Valitse palkintopeli!':'Hyvää työtä! Valitse palkintopeli!');
 }
 
@@ -642,6 +646,13 @@ $('#gBunny').onclick=()=>startGame('bunny',round?round.secs:60);
 $('#againBtn').onclick=()=>{const sk=round?round.skill:0;endGame();startRound(sk)};
 $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
+function secsLabels(){for(const k of ['Tower','Swarm','Chase','Stars','Pin','Bunny'])$('#g'+k+'S').textContent=round.secs+' sekuntia'}
+/* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
+const VER='11',BUILT='19.12. 10:03';
+$('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
+$('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
+$('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
+ $('#doneH').textContent='Testitila';$('#stars').innerHTML='';$('#unl').style.display='none';$('#doneMsg').textContent='Valitse peli (60 sekuntia):';secsLabels();show('done')};
 
 /* ---------- parent panel ---------- */
 function renderParent(){
