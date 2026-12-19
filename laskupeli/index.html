@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Albertin laskupeli</title>
-<meta name="claude:search" content="A Finnish first-grade math practice game for a child: addition, subtraction, doubles, halving, comparing numbers, multiplication and division, answered on a big touch number pad. A spiral adventure mode unlocks new skills and mixes in old ones, and unlocked skills can be practised separately. After every ten tasks the child picks a reward game: snow towers, snowball battle, car chase or a three-lane bunny run.">
+<meta name="claude:search" content="A Finnish first-grade math practice game for a child: addition, subtraction, doubles, halving, comparing numbers, multiplication and division, answered on a big touch number pad. A spiral adventure mode unlocks new skills and mixes in old ones, and unlocked skills can be practised separately. After every ten tasks the child picks a reward game: snow towers, snowball battle, car chase, a three-lane bunny run or star pachinko.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -122,8 +122,9 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
 #done p{font-size:23px;margin:0;color:var(--plum)}
 #unl{background:var(--acc);color:#fff;border-radius:18px;padding:8px 18px;font-weight:800;font-size:20px;display:none}
 .pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:min(100%,500px);margin:6px auto 0}
-@media(min-width:760px) and (orientation:landscape){.pick{grid-template-columns:repeat(4,1fr);width:min(100%,1020px)}}
+@media(min-width:760px) and (orientation:landscape){.pick{grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,1120px)}}
 #done{justify-content:safe center}
+@media(orientation:portrait){.pick svg{max-height:12vh}.pick button:last-child{grid-column:1/-1;width:50%;justify-self:center}}
 .pick button{background:var(--card);color:var(--ink);border-radius:24px;padding:10px 10px 12px;width:100%;box-shadow:0 7px 0 #d94f86;border:4px solid var(--acc);display:flex;flex-direction:column;align-items:center;gap:4px}
 .pick button:active{transform:translateY(5px);box-shadow:0 2px 0 #d94f86}
 .pick svg{width:100%;height:auto;max-height:16vh;border-radius:16px}
@@ -255,6 +256,7 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
     <button id="gSwarm"><svg viewBox="0 0 220 120"><rect width="220" height="120" fill="#c9b8ff"/><path d="M0 70h220v50H0z" fill="#f7f4ff"/><rect x="8" y="64" width="40" height="40" rx="6" fill="#e6defc"/><circle cx="40" cy="62" r="10" fill="#8a7be0"/><g fill="#fff"><circle cx="70" cy="64" r="5"/><circle cx="92" cy="72" r="5"/><circle cx="114" cy="80" r="5"/></g><g fill="#fff" stroke="#e3dcf7"><circle cx="150" cy="84" r="11"/><circle cx="150" cy="68" r="8"/><circle cx="185" cy="100" r="11"/><circle cx="185" cy="84" r="8"/><circle cx="196" cy="62" r="9"/><circle cx="196" cy="48" r="7"/></g><rect x="144" y="54" width="12" height="7" fill="#8fc1ff"/><rect x="179" y="70" width="12" height="7" fill="#ff8fc7"/></svg><b>Lumipallosota</b><span id="gSwarmS"></span></button>
     <button id="gChase"><svg viewBox="0 0 220 120"><rect width="220" height="120" fill="#c9b8ff"/><path d="M0 92h220v28H0z" fill="#f7f4ff"/><path d="M0 104h220" stroke="#e2d9fb" stroke-width="3" stroke-dasharray="14 10"/><g transform="translate(150 70)"><rect x="-30" y="-6" width="64" height="20" rx="7" fill="#e5484d"/><rect x="-12" y="-20" width="30" height="16" rx="5" fill="#e5484d"/><rect x="-8" y="-17" width="22" height="10" rx="3" fill="#bfe3ff"/><circle cx="-16" cy="16" r="8" fill="#3b2a4a"/><circle cx="22" cy="16" r="8" fill="#3b2a4a"/><rect x="-46" y="-12" width="22" height="9" rx="4" fill="#8a7be0" transform="rotate(-12 -30 -8)"/></g><g fill="#fff"><circle cx="96" cy="64" r="4"/><circle cx="80" cy="60" r="4"/></g><g fill="#fff" stroke="#e3dcf7"><circle cx="40" cy="74" r="20"/><circle cx="40" cy="44" r="14"/></g><path d="M31 37l7 3M49 37l-7 3" stroke="#3b2a4a" stroke-width="3" stroke-linecap="round"/><ellipse cx="40" cy="51" rx="6" ry="4" fill="#3b2a4a"/></svg><b>Takaa-ajo</b><span id="gChaseS"></span></button>
     <button id="gBunny"><svg viewBox="0 0 220 120"><rect width="220" height="120" fill="#c9b8ff"/><path fill="#d7efff" d="M0 50h220v70H0z"/><path fill="#acdbff" d="M92 50h36l75 70H17z"/><g fill="#c19aff"><rect x="94" y="31" width="12" height="42" rx="6"/><rect x="114" y="31" width="12" height="42" rx="6"/><circle cx="110" cy="73" r="23"/><circle cx="110" cy="93" r="19"/></g><rect x="87" y="78" width="46" height="8" rx="4" fill="#ef3968"/><circle fill="white" cx="110" cy="98" r="8"/><text x="146" y="65" font-size="38">🥕</text></svg><b>Pupuloikka</b><span id="gBunnyS"></span></button>
+    <button id="gStars"><svg viewBox="0 0 220 120"><rect width="220" height="120" fill="#6249a5"/><g fill="#62e6d3" stroke="white" stroke-width="3"><circle cx="40" cy="40" r="13"/><circle cx="180" cy="40" r="13"/><circle cx="70" cy="90" r="13" fill="#ff659e"/><circle cx="150" cy="90" r="13" fill="#ff659e"/></g><path fill="#ffcc42" d="M110 32l10 23 25 2-19 17 6 25-22-13-22 13 6-25-19-17 25-2z"/><circle cx="110" cy="17" r="12" fill="white"/></svg><b>Tähtisade</b><span id="gStarsS"></span></button>
   </div>
 </section>
 
@@ -589,7 +591,7 @@ function finish(){
  const u=$('#unl');if(S.unlocked>round.startUnl){u.style.display='block';u.textContent='Uusi taito avattu: '+LV[S.unlocked]+'. Sitä voi nyt harjoitella myös erikseen!'}else u.style.display='none';
  round.shots=10+Math.ceil(st/2);round.secs=Math.round(60+st*3);
  $('#doneMsg').textContent=`${st}/10 tähteä! Valitse palkintopeli:`;
- $('#gTowerS').textContent=round.secs+' sekuntia';$('#gSwarmS').textContent=round.secs+' sekuntia';$('#gBunnyS').textContent=$('#gChaseS').textContent=round.secs+' sekuntia';
+ $('#gTowerS').textContent=round.secs+' sekuntia';$('#gSwarmS').textContent=round.secs+' sekuntia';$('#gStarsS').textContent=$('#gBunnyS').textContent=$('#gChaseS').textContent=round.secs+' sekuntia';
  say(st>=8?'Mahtavaa! Valitse palkintopeli!':'Hyvää työtä! Valitse palkintopeli!');
 }
 
@@ -617,6 +619,7 @@ renderVst();
 $('#gTower').onclick=()=>startGame('tower',round?round.secs:60);
 $('#gSwarm').onclick=()=>startGame('swarm',round?round.secs:60);
 $('#gChase').onclick=()=>startGame('chase',round?round.secs:60);
+$('#gStars').onclick=()=>startGame('stars',round?round.secs:60);
 $('#gBunny').onclick=()=>startGame('bunny',round?round.secs:60);
 $('#againBtn').onclick=()=>{const sk=round?round.skill:0;endGame();startRound(sk)};
 $('#homeBtn2').onclick=()=>{endGame();goHome()};
@@ -674,7 +677,7 @@ function gSize(){const d=Math.min(2,devicePixelRatio||1);GW=innerWidth;GH=innerH
 function toW(e){const r=gc.getBoundingClientRect();return{x:(e.clientX-r.left-OX)/SC,y:(e.clientY-r.top-OY)/SC}}
 function startGame(mode,amount){
  endGame();show('game');worldDims();gSize();$('#gend').classList.remove('on');$('#gtip').style.opacity=1;
- if(mode==='tower')startTower(amount);else if(mode==='chase')startChase(amount);else if(mode==='bunny')startBunny(amount);else startSwarm(amount);
+ if(mode==='tower')startTower(amount);else if(mode==='chase')startChase(amount);else if(mode==='bunny')startBunny(amount);else if(mode==='stars')startStars(amount);else startSwarm(amount);
  if(GM){GM.last=performance.now();requestAnimationFrame(gLoop)}
 }
 function endGame(){if(GM){GM.run=false;if(GM.eng){Matter.Composite.clear(GM.eng.world);Matter.Engine.clear(GM.eng)}GM=null}}
@@ -1059,7 +1062,7 @@ function startBunny(secs){
   if(g.jump)g.jump--;
   if(g.bump)g.bump--;
   g.x+=Math.sign(g.lane-g.x)*Math.min(.14,Math.abs(g.lane-g.x));
-  g.dist+=(1+progress*.55)/(g.bump?360:180);
+  g.dist+=(1.12+1.18*Math.min(1,progress/.85))/(g.bump?360:180);
   if(g.dist>=next){
    // The carrot trail never moves more than one lane at a time.
    const lane=next?Math.max(-1,Math.min(1,lastLane+rnd(-1,1))):0;
@@ -1131,6 +1134,97 @@ document.addEventListener('keydown',e=>{
  const dir={ArrowLeft:-1,ArrowRight:1,ArrowUp:0,' ':0}[e.key];
  if(dir!==undefined){e.preventDefault();if(!e.repeat)GM.act(dir)}
 });
+
+/* ---------- reward 5: Tähtisade ---------- */
+function startStars(secs){
+ const g=GM={mode:'stars',run:true,acc:0,parts:[],floats:[],t:0,score:0,balls:[]};
+ const tip=$('#gtip'),score=$('#score'),cx=W/2,top=H*.13;
+ tip.textContent='Tähtää ja päästä irti! Kultatähdestä saat lisäpallon.';
+ score.textContent='⭐ 0';
+ $('#balls').innerHTML='<span class="tbar"><i id="tfill"></i></span>';
+ const timer=$('#tfill'),pegs=[],colors=['#ff659e','#62e6d3','#ab90ff','#66caff'],gold='#ffcc42';
+ const cols=Math.floor(W/70),rows=Math.round(H*.62/60),dx=W/cols;
+ for(let j=0;j<rows;j++)for(let i=0;i<cols-j%2;i++){
+  const special=(i+3*j)%7===Math.floor(cols/2)%7;
+  pegs.push({x:dx*(i+.5+.5*(j%2)),y:H*.29+j*H*.59/(rows-1),special,c:special?gold:colors[(i+j)%4],wait:0});
+ }
+ let angle=0,aiming=false;
+ const basket=()=>cx+W*.36*Math.sin(g.t*.026);
+ function launch(x,y,vx,vy){g.balls.push({x,y,vx,vy,hits:0,trail:[]})}
+ g.move=p=>{angle=Math.atan2(p.x-cx,Math.max(50,p.y-top))};
+ g.down=p=>{aiming=true;g.move(p)};
+ g.up=p=>{
+  if(aiming&&p&&!g.over&&g.balls.length<10){
+   g.move(p);launch(cx,top,10*Math.sin(angle),10*Math.cos(angle));tone(370,.09);
+  }
+  aiming=false;
+ };
+ function award(x,y,n,c,hits){
+  g.score+=n;score.textContent='⭐ '+g.score;
+  puff(x,y,c===gold?24:9,c,9);
+  g.floats.push({x:Math.max(52,Math.min(W-52,x)),y:y-12,l:1,t:'+'+n});
+  tone([392,440,523,587,659,784,880,1047][Math.min(7,hits)],.16,'sine',.09);
+  if(c===gold)tone(1319,.24,'sine',.08,.07);
+ }
+ g.step=()=>{
+  if(g.over)return;
+  g.t++;tickFx(g);
+  timer.style.width=100*(1-g.t/(60*secs))+'%';
+  if(g.t===210)tip.style.opacity=0;
+  for(const p of pegs)if(p.wait)p.wait--;
+  for(const b of g.balls.slice()){
+   b.trail.unshift({x:b.x,y:b.y});if(b.trail.length>9)b.trail.pop();
+   b.vy=Math.min(14,b.vy+.23);b.x+=b.vx;b.y+=b.vy;
+   if(b.x<14||b.x>W-14){b.x=Math.max(14,Math.min(W-14,b.x));b.vx*=-1}
+   if(b.y<14){b.y=14;b.vy=Math.abs(b.vy)}
+   for(const p of pegs){
+    if(p.wait)continue;
+    const x=b.x-p.x,y=b.y-p.y,d=Math.hypot(x,y);
+    if(d>=29||!d)continue;
+    const nx=x/d,ny=y/d,v=b.vx*nx+b.vy*ny;
+    if(v>=0)continue;
+    // Reflect off the peg, then let the ball pass through the burst.
+    b.vx-=1.78*v*nx;b.vy-=1.78*v*ny;
+    if(Math.abs(b.vx)<1)b.vx=Math.random()<.5?-2:2;
+    p.wait=74;
+    award(p.x,p.y,(p.special?50:10)*Math.min(8,++b.hits),p.c,b.hits-1);
+    if(p.special&&g.balls.length<10)launch(b.x,b.y,b.vx>0?-5:5,3);
+   }
+   if(b.y>=H-29){
+    const caught=Math.abs(b.x-basket())<62;
+    award(b.x,H-34,caught?500:25,caught?gold:'#fff',caught?7:0);
+    g.balls.splice(g.balls.indexOf(b),1);
+   }
+  }
+  if(g.t>=secs*60){sfx.level();gameOver('Tähtisade!', 'Pisteitä: '+g.score)}
+ };
+ function dot(x,y,r,c){gx.fillStyle=c;gx.beginPath();gx.arc(x,y,r,0,7);gx.fill()}
+ g.draw=t=>{
+  worldBg(t);
+  const bg=gx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#433286');bg.addColorStop(1,'#8861c9');
+  gx.fillStyle=bg;rr(0,0,W,H,24);
+  for(let i=0;i<72;i++)dot(i*197%W,i*137%H,1.5+Math.sin(i+t*.003),'#ffffff66');
+  for(const p of pegs){
+   if(p.wait){
+    if(p.wait>54){gx.globalAlpha=(p.wait-54)/20;gx.strokeStyle=p.c;gx.lineWidth=3;gx.beginPath();gx.arc(p.x,p.y,16+(74-p.wait)*1.6,0,7);gx.stroke();gx.globalAlpha=1}
+    dot(p.x,p.y,3,'#ffffff55');continue;
+   }
+   dot(p.x,p.y+4,16,'#342565');dot(p.x,p.y,16,'white');dot(p.x,p.y,14,p.c);
+   if(p.special){gx.fillStyle='white';star5(p.x,p.y,12)}
+   else dot(p.x-5,p.y-5,4,'#ffffffaa');
+  }
+  aimLine(cx,top,Math.PI/2-angle,aiming);
+  dot(cx,top,24,'#fc98c6');dot(cx,top,19,'white');face(cx,top-3,4,false);
+  gx.fillStyle=gold;rr(basket()-62,H-28,124,28,14);
+  gx.fillStyle='#542f87';gx.textAlign='center';gx.font='bold 20px sans-serif';gx.fillText('+500',basket(),H-7);
+  for(const b of g.balls){
+   b.trail.forEach((p,i)=>dot(p.x,p.y,11-i,colors[i%4]+'88'));
+   dot(b.x,b.y,14,'white');face(b.x,b.y-2,2.7,false);
+  }
+  drawFx(g);
+ };
+}
 
 bgSize();requestAnimationFrame(bgLoop);renderHome();
 }
