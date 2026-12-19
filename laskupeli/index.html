@@ -83,7 +83,10 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
 #q .slot.show{border:5px solid var(--acc);color:#d94f86;background:#ffe6f2}
 #qt{font-size:24px;font-weight:700;color:var(--soft);margin:0;text-align:center;line-height:1.15;padding:0 70px}
 #qt.new{color:#d94f86}
-#cmp{display:none;gap:18px;justify-content:center;flex-wrap:wrap}
+#cmp{display:none;gap:clamp(4px,2vw,18px);justify-content:center;align-items:flex-start}
+#cmpSign{font:bold clamp(44px,min(12vw,13vh),96px)/1 sans-serif;padding-top:16px;width:1em;text-align:center;color:var(--ink)}
+#cmp .dots>div{flex-direction:column}
+@media(max-width:600px){#card #cmp button{min-width:0;padding-inline:6px}#cmp .tf i{width:3.3vw}}
 #cmp button{min-width:110px;font-size:clamp(44px,min(12vw,13vh),96px);font-weight:800;line-height:1;padding:16px 26px 8px;border-radius:24px;background:#eef4fc;color:var(--ink);box-shadow:0 6px 0 #c6d6ea;display:flex;flex-direction:column;align-items:center;gap:8px}
 #cmp button.ok{background:#e7f8ef;box-shadow:0 6px 0 var(--ok)}
 #cmp button.bad{background:#fde8e9;box-shadow:0 6px 0 var(--bad)}
@@ -301,8 +304,8 @@ const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="#8a78ad" stroke-width="
 
 /* ---------- skills & facts ---------- */
 const LV=[null,
- 'Yhteenlasku 0–5','Kumpi on isompi? 0–10','Vähennyslasku 0–5','Yhteenlasku 0–10','Vähennyslasku 0–10','Puuttuva luku 0–10',
- 'Tuplat (4 + 4)','Kumpi on isompi? 0–20','Yhteenlasku 10–20','Vähennyslasku 10–20','Kympin ylitys (8 + 5)','Kympin alitus (13 − 5)',
+ 'Yhteenlasku 0–5','Lukujen vertailu 0–10','Vähennyslasku 0–5','Yhteenlasku 0–10','Vähennyslasku 0–10','Puuttuva luku 0–10',
+ 'Tuplat (4 + 4)','Lukujen vertailu 0–20','Yhteenlasku 10–20','Vähennyslasku 10–20','Kympin ylitys (8 + 5)','Kympin alitus (13 − 5)',
  'Jakaminen kahteen (14 : 2)','Puuttuva luku 0–20','Kymmenet (30 + 20)','Laskut 0–100 (34 + 5)','Kertolasku 2, 5 ja 10','Jakolasku 5 ja 10'];
 const MAXL=LV.length-1;
 const ALL={},BY=[];
@@ -457,7 +460,6 @@ function factIn(l){return wpick(BY[l].filter(f=>!round.used.has(f.k)).map(f=>[f.
 let round=null,cur=null;
 function pick(){
  const r=round;
- const due=r.retry.findIndex(x=>x.at<=r.i);if(due>=0)return r.retry.splice(due,1)[0].k;
  if(r.skill)return factIn(r.skill);
  const L=S.level;
  /* spiral: about half from the newest skill, the rest reviews older skills, weakest most */
@@ -483,18 +485,28 @@ function renderProg(){
 const QT={add:'Laske!',sub:'Laske!',mis:'Mikä luku puuttuu?',mss:'Mikä luku puuttuu?',mul:'Kertolasku',div:'Jakolasku'};
 function next(){
  if(round.i>=10)return finish();
- const k=pick(),f=ALL[k];round.used.add(k);
+ const due=round.retry.findIndex(x=>x.at<=round.i);
+ const retry=due>=0?round.retry.splice(due,1)[0]:null;
+ const k=retry?retry.k:pick();round.used.add(k);
+ let f=ALL[k];
+ if(f.t==='cmp'){
+  const small=retry?retry.small:round.nextSmall??(Math.random()<.5);
+  if(!retry)round.nextSmall=!small;
+  const [left,right]=Math.random()<.5?[f.x,f.y]:[f.y,f.x];
+  f={...f,small,left,right,word:small?'pienempi':'isompi',ans:small?f.x:f.y};
+ }
  cur={k,f,tries:0,t0:Date.now(),hint:false,val:'',lock:false};
  $('#fb').textContent='';$('#fb').className='';$('#hint').innerHTML='';$('#nextBtn').style.display='none';
  $('#hintBtn').style.visibility=canHint(f)?'visible':'hidden';
  const q=$('#q'),cmp=$('#cmp'),qt=$('#qt');
  const isNew=!S.seen.includes(f.l);
  if(isNew){S.seen.push(f.l);qt.textContent='Uusi taito: '+LV[f.l];qt.className='new'}
- else{qt.className='';qt.textContent=f.t==='cmp'?'Kumpi on isompi?':f.t==='div'&&f.b===2?'Jaa kahteen yhtä suureen osaan':f.k[0]==='d'?'Tupla!':QT[f.t]}
+ else{qt.className='';qt.textContent=f.t==='div'&&f.b===2?'Jaa kahteen yhtä suureen osaan':f.k[0]==='d'?'Tupla!':QT[f.t]}
  if(f.t==='cmp'){
   q.style.display='none';cmp.style.display='flex';$('#pad').classList.add('hide');
-  const o=Math.random()<.5?[f.x,f.y]:[f.y,f.x];
-  cmp.innerHTML=o.map(n=>`<button data-n="${n}"><span>${n}</span><span class="dots"></span></button>`).join('');
+  qt.textContent=(isNew?'Uusi taito: ':'')+'Kumpi on '+f.word+'?';
+  const o=[f.left,f.right];
+  cmp.innerHTML=o.map(n=>`<button data-n="${n}"><span>${n}</span><span class="dots"></span></button>`).join('<span id="cmpSign">?</span>');
  }else{q.style.display='flex';cmp.style.display='none';$('#pad').classList.remove('hide');renderQ()}
  renderProg();
  say((isNew?'Uusi taito. ':'')+spoken(f));
@@ -506,9 +518,9 @@ function renderQ(cls=''){
   mul:n(f.a)+n(TIMES)+n(f.b)+n('=')+s,div:n(f.a)+n(':')+n(f.b)+n('=')+s}[f.t];
  $('#q').innerHTML=h;
 }
-function spoken(f){return{add:`${w(f.a)} plus ${w(f.b)}`,sub:`${w(f.a)} miinus ${w(f.b)}`,mis:`${w(f.a)} plus mikä on ${w(f.c)}?`,mss:`${w(f.a)} miinus mikä on ${w(f.c)}?`,cmp:`Kumpi isompi, ${w(f.x)} vai ${w(f.y)}?`,
+function spoken(f){return{add:`${w(f.a)} plus ${w(f.b)}`,sub:`${w(f.a)} miinus ${w(f.b)}`,mis:`${w(f.a)} plus mikä on ${w(f.c)}?`,mss:`${w(f.a)} miinus mikä on ${w(f.c)}?`,cmp:`Kumpi on ${f.word}, ${w(f.left)} vai ${w(f.right)}?`,
  mul:`${w(f.a)} kertaa ${w(f.b)}`,div:`${w(f.a)} jaettuna ${ADE[f.b]}`}[f.t]}
-function solved(f){return{add:`${w(f.a)} plus ${w(f.b)} on ${w(f.ans)}.`,sub:`${w(f.a)} miinus ${w(f.b)} on ${w(f.ans)}.`,mis:`${w(f.a)} plus ${w(f.ans)} on ${w(f.c)}.`,mss:`${w(f.a)} miinus ${w(f.ans)} on ${w(f.c)}.`,cmp:`${w(f.y)} on isompi kuin ${w(f.x)}.`,
+function solved(f){return{add:`${w(f.a)} plus ${w(f.b)} on ${w(f.ans)}.`,sub:`${w(f.a)} miinus ${w(f.b)} on ${w(f.ans)}.`,mis:`${w(f.a)} plus ${w(f.ans)} on ${w(f.c)}.`,mss:`${w(f.a)} miinus ${w(f.ans)} on ${w(f.c)}.`,cmp:`${w(f.ans)} on ${f.word} kuin ${w(f.small?f.y:f.x)}.`,
  mul:`${w(f.a)} kertaa ${w(f.b)} on ${w(f.ans)}.`,div:`${w(f.a)} jaettuna ${ADE[f.b]} on ${w(f.ans)}.`}[f.t]}
 
 /* hints */
@@ -539,12 +551,13 @@ function press(v){
 }
 function check(v){
  const f=cur.f,good=v===f.ans;
+ if(f.t==='cmp')$('#cmpSign').textContent=f.left<f.right?'<':'>';
  if(good){
   cur.lock=true;const first=cur.tries===0;record(first?'first':'second');
   if(f.t==='cmp')$(`#cmp button[data-n="${v}"]`).classList.add('ok');else renderQ('ok');
   $('#fb').textContent=PRAISE[rnd(0,PRAISE.length-1)];$('#fb').className='ok';sfx.ok();
   round.res[round.i]=first?1:0;
-  setTimeout(advance,first?900:1300);
+  setTimeout(advance,f.t==='cmp'?1500:first?900:1300);
   return;
  }
  cur.tries++;sfx.bad();$('#card').classList.remove('shake');void $('#card').offsetWidth;$('#card').classList.add('shake');
@@ -558,7 +571,7 @@ function check(v){
  if(f.t==='cmp'){$(`#cmp button[data-n="${v}"]`).classList.add('bad');$(`#cmp button[data-n="${f.ans}"]`).classList.add('ok');hint()}
  else{cur.val=String(f.ans);renderQ('show');if(canHint(f))hint()}
  $('#fb').textContent='Oikea vastaus on '+f.ans+'. Muistetaan se!';$('#fb').className='bad';
- if(round.i+3<10)round.retry.push({k:cur.k,at:round.i+3});
+ if(round.i+3<10)round.retry.push({k:cur.k,at:round.i+3,small:f.small});
  say(solved(f));
  $('#nextBtn').style.display='block';$('#hintBtn').style.visibility='hidden';
 }
@@ -825,8 +838,8 @@ function startTower(secs){
   g.t++;const tf=$('#tfill');if(tf)tf.style.width=Math.max(0,100-g.t/g.dur*100)+'%';
   tickFx(g);if(g.kick)g.kick=Math.max(0,g.kick-.08);
   const all=tgs.every(t=>t.down);
-  /* every tower set cleared brings a new one and a bonus ball, until the balls run out */
-  if(all&&!g.next&&!g.end){g.next=now+1400;g.dur+=300;g.floats.push({x:W*.6,y:H*.35,l:1.6,t:'Uudet tornit! +5 s'});sfx.level()}
+  /* Keep rebuilding within the same time allowance. */
+  if(all&&!g.next&&!g.end&&g.t+84<g.dur){g.next=now+1400;g.floats.push({x:W*.6,y:H*.35,l:1.6,t:'Uudet tornit!'});sfx.level()}
   if(g.next&&now>g.next){g.next=0;g.total+=tgs.length;g.wave++;g.building=true;build();g.building=false;g.balls=[]}
   if(!g.end&&g.t>=g.dur){g.end=now+1800;g.aim=null;g.floats.push({x:W*.5,y:H*.35,l:1.6,t:'Aika loppui!'})}
   if(g.end&&now>g.end)gameOver(g.wave>2?'Mahtavaa ammuntaa!':g.score?'Hienoa ammuntaa!':'Ensi kerralla!',`Sait ${g.score} tähteä${g.wave>1?' ja pääsit '+g.wave+'. torniin':''}.`);
