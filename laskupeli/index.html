@@ -589,7 +589,7 @@ function finish(){
  const u=$('#unl');if(S.unlocked>round.startUnl){u.style.display='block';u.textContent='Uusi taito avattu: '+LV[S.unlocked]+'. Sitä voi nyt harjoitella myös erikseen!'}else u.style.display='none';
  round.shots=10+Math.ceil(st/2);round.secs=Math.round(60+st*3);
  $('#doneMsg').textContent=`${st}/10 tähteä! Valitse palkintopeli:`;
- $('#gTowerS').textContent=round.shots+' tykinkuulaa';$('#gSwarmS').textContent=round.secs+' sekuntia';$('#gBunnyS').textContent=$('#gChaseS').textContent=round.secs+' sekuntia';
+ $('#gTowerS').textContent=round.secs+' sekuntia';$('#gSwarmS').textContent=round.secs+' sekuntia';$('#gBunnyS').textContent=$('#gChaseS').textContent=round.secs+' sekuntia';
  say(st>=8?'Mahtavaa! Valitse palkintopeli!':'Hyvää työtä! Valitse palkintopeli!');
 }
 
@@ -614,7 +614,7 @@ const renderVst=()=>{const st=vs();$('#vstyle').textContent=st.e+' Ääni: '+st.
 const VHELLO={Tavallinen:'Hei Albert!',Karhu:'Mörr! Minä olen karhu!',Hiiri:'Iik! Minä olen hiiri!',Robotti:'Piip. Minä olen robotti.'};
 $('#vstyle').onclick=()=>{S.vstyle=((S.vstyle||0)+1)%VSTY.length;save();renderVst();say(VHELLO[vs().n],true)};
 renderVst();
-$('#gTower').onclick=()=>startGame('tower',round?round.shots:10);
+$('#gTower').onclick=()=>startGame('tower',round?round.secs:60);
 $('#gSwarm').onclick=()=>startGame('swarm',round?round.secs:60);
 $('#gChase').onclick=()=>startGame('chase',round?round.secs:60);
 $('#gBunny').onclick=()=>startGame('bunny',round?round.secs:60);
@@ -740,8 +740,8 @@ gc.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- reward 1: cannon & towers ---------- */
 let CX=95,CY=500;const G_ACC=1*0.001*(1000/60)**2,VMAX=21;
-function startTower(shots){
- $('#gtip').textContent='Osoita sormella, mihin ammut, ja päästä irti!';
+function startTower(secs){
+ $('#gtip').textContent='Osoita sormella, mihin ammut, ja päästä irti! Kuulia riittää.';
  CX=W<700?62:95;CY=GY-30;
  if(!window.Matter){GM={run:false,parts:[],floats:[]};gameOver('Peli ei latautunut','Kokeile Lumipallosotaa.');return}
  const {Engine,Bodies,Composite,Body,Events}=Matter;
@@ -768,11 +768,16 @@ function startTower(shots){
  pos.forEach(([x,b],i)=>{let t;do{t=rnd(0,T.length-1)}while((used.has(t)&&used.size<T.length)||(t===3&&i>0));used.add(t);T[t](x,b)});
  for(let i=0;i<150;i++)Engine.update(eng,1000/60);
  for(const b of Composite.allBodies(eng.world))if(!b.isStatic){Body.setVelocity(b,{x:0,y:0});Body.setAngularVelocity(b,0)}
- for(const t of tgs){t.y0=t.position.y;t.down=false}};
+ for(const t of tgs){t.y0=t.position.y;t.down=false}
+ if(tgs.length>1){const gt=tgs[rnd(0,tgs.length-1)];gt.gold=true;gt.hat='#ffd166'}};
  build();
- const g=GM={mode:'tower',eng,tgs,shots,left:shots,wave:1,total:0,ball:null,fired:0,aim:null,ang:-.6,pow:.6,parts:[],floats:[],score:0,end:0,run:true,acc:0,kick:0};
- const knock=(t,dir)=>{if(t.down||g.building)return;t.down=true;t.downAt=performance.now();g.score++;S.hits++;$('#score').textContent='★ '+g.score;sfx.pop();
-  puff(t.position.x,t.position.y-20,16,'#fff');g.floats.push({x:t.position.x,y:t.position.y-50,l:1});
+ const g=GM={mode:'tower',eng,tgs,t:0,dur:secs*60,reload:0,balls:[],wave:1,total:0,combo:0,lastK:0,aim:null,ang:-.6,pow:.6,parts:[],floats:[],score:0,end:0,run:true,acc:0,kick:0};
+ const knock=(t,dir)=>{if(t.down||g.building)return;t.down=true;const now=performance.now();t.downAt=now;
+  /* a golden snowman is worth three, and knocking several down close together is a combo */
+  g.combo=now-g.lastK<1300?g.combo+1:1;g.lastK=now;const pts=(t.gold?3:1)+(g.combo>=2?1:0);
+  g.score+=pts;S.hits++;$('#score').textContent='★ '+g.score;sfx.pop();if(t.gold)sfx.level();
+  puff(t.position.x,t.position.y-20,16,t.gold?'#ffd166':'#fff');g.floats.push({x:t.position.x,y:t.position.y-50,l:1,t:'+'+pts});
+  if(g.combo>=2)g.floats.push({x:t.position.x,y:t.position.y-100,l:1.3,t:['','','Tuplaosuma!','Kolmoisosuma!','Mahtavaa!'][Math.min(4,g.combo)]});
   Body.setVelocity(t,{x:t.velocity.x+dir*3,y:Math.min(t.velocity.y,-3)});Body.setAngularVelocity(t,dir*.2)};
  Events.on(eng,'collisionStart',ev=>{for(const p of ev.pairs){const a=p.bodyA,b=p.bodyB;
   for(const [s,o] of [[a,b],[b,a]]){if(s.label!=='snow'||s.down)continue;
@@ -781,8 +786,7 @@ function startTower(shots){
    else if((o.label==='wood'||o.label==='ice'||o.label==='snow')&&rv>3.2)knock(s,Math.sign(o.velocity.x-s.velocity.x)||1);
    else if(o.label==='ground'&&s.velocity.y>4)knock(s,1);}
   if(a.label==='ball'||b.label==='ball'){const ball=a.label==='ball'?a:b,o=ball===a?b:a;const sp=ball.speed;if(sp>4&&o.label!=='ground'){sfx.thud(sp/40);puff(ball.position.x,ball.position.y,6,'#fff')}else if(sp>6&&o.label==='ground')puff(ball.position.x,ball.position.y+12,5,'#fff')}}});
- const renderBalls=()=>{$('#balls').innerHTML=g.shots>10?`<i></i><b class="bn">× ${g.left}</b>`:Array.from({length:g.shots},(_,i)=>`<i class="${i<g.fired?'used':''}"></i>`).join('')};
- renderBalls();$('#score').textContent='★ 0';
+ $('#balls').innerHTML='<span class="tbar" style="margin-left:0;flex-basis:260px"><i id="tfill"></i></span>';$('#score').textContent='★ 0';
  const tip=()=>({x:CX+Math.cos(g.ang)*70,y:CY+Math.sin(g.ang)*70});
  /* aiming: the finger marks a point the ball should fly through; the cannon works out angle and power itself
     and the dotted arc shows the whole flight, so the child adjusts by sliding the finger before letting go */
@@ -796,23 +800,28 @@ function startTower(shots){
  const fire=()=>{const t=tip(),v=g.pow*VMAX;
   const b=Bodies.circle(t.x,t.y,15,{density:.02,frictionAir:0,restitution:.25,friction:.4,label:'ball'});
   add_(b);Body.setVelocity(b,{x:Math.cos(g.ang)*v,y:Math.sin(g.ang)*v});
-  g.ball=b;g.ballT=performance.now();g.left--;g.fired++;renderBalls();sfx.boom();puff(t.x,t.y,10,'#fff');g.kick=1;$('#gtip').style.opacity=0};
- g.down=p=>{if(g.ball||g.left<=0||g.end)return;g.aim={p};aimAt(p)};
+  b.born=performance.now();g.balls.push(b);g.reload=40;sfx.boom();puff(t.x,t.y,10,'#fff');g.kick=1;$('#gtip').style.opacity=0};
+ g.down=p=>{if(g.end)return;g.aim={p};aimAt(p)};
  g.move=p=>{if(g.aim){g.aim.p=p;aimAt(p)}};
- g.up=p=>{if(!g.aim)return;if(p)aimAt(p);g.aim=null;if(p)fire()};
+ g.up=p=>{if(!g.aim)return;if(p)aimAt(p);if(g.reload>0){g.aim.wait=!!p;return}g.aim=null;if(p)fire()};
  g.step=()=>{
   Engine.update(eng,1000/60);const now=performance.now();
   for(const t of tgs){
    if(!t.down){const off=t.position.x>W+60||t.position.y>H+60;if(Math.abs(t.angle)>.7||t.position.y>t.y0+25||off)knock(t,1)}
    else if(!t.gone&&now-t.downAt>900){t.gone=true;Composite.remove(eng.world,t);puff(t.position.x,t.position.y,10,'#fff')}}
-  if(g.ball){const b=g.ball,age=now-g.ballT;if(b.position.x>W+80||b.position.x<-80||age>6000||(b.speed<.25&&age>1500)){if(b.position.x>W+80||b.position.x<-80)Composite.remove(eng.world,b);g.ball=null}}
+  /* unlimited balls: a short reload, and resting balls melt away so they don't pile up */
+  if(g.reload>0){g.reload--;if(!g.reload&&g.aim&&g.aim.wait){g.aim=null;fire()}}
+  for(const b of g.balls){const age=now-b.born,out=b.position.x>W+80||b.position.x<-80||b.position.y>H+80;
+   if(out||age>7000||(b.speed<.3&&age>2200)){b.dead=true;Composite.remove(eng.world,b);if(!out)puff(b.position.x,b.position.y,8,'#e6defc',4)}}
+  g.balls=g.balls.filter(b=>!b.dead);
+  g.t++;const tf=$('#tfill');if(tf)tf.style.width=Math.max(0,100-g.t/g.dur*100)+'%';
   tickFx(g);if(g.kick)g.kick=Math.max(0,g.kick-.08);
   const all=tgs.every(t=>t.down);
   /* every tower set cleared brings a new one and a bonus ball, until the balls run out */
-  if(all&&!g.next&&!g.end){if(g.left>0){g.next=now+1400;g.floats.push({x:W*.6,y:H*.35,l:1.6,t:'Uudet tornit!'});sfx.level()}else g.end=now+1300}
-  if(g.next&&now>g.next&&!g.ball){g.next=0;g.total+=tgs.length;g.wave++;g.left+=1;g.shots+=1;g.building=true;build();g.building=false;renderBalls()}
-  if(!g.end&&!g.next&&!all&&!g.ball&&g.left<=0)g.end=now+1500;
-  if(g.end&&now>g.end)gameOver(g.wave>2?'Mahtavaa ammuntaa!':g.score?'Hienoa ammuntaa!':'Ensi kerralla!',`Kaadoit ${g.score} lumiukkoa${g.wave>1?' ja pääsit '+g.wave+'. torniin':''}.`);
+  if(all&&!g.next&&!g.end){g.next=now+1400;g.dur+=300;g.floats.push({x:W*.6,y:H*.35,l:1.6,t:'Uudet tornit! +5 s'});sfx.level()}
+  if(g.next&&now>g.next){g.next=0;g.total+=tgs.length;g.wave++;g.building=true;build();g.building=false;g.balls=[]}
+  if(!g.end&&g.t>=g.dur){g.end=now+1800;g.aim=null;g.floats.push({x:W*.5,y:H*.35,l:1.6,t:'Aika loppui!'})}
+  if(g.end&&now>g.end)gameOver(g.wave>2?'Mahtavaa ammuntaa!':g.score?'Hienoa ammuntaa!':'Ensi kerralla!',`Sait ${g.score} tähteä${g.wave>1?' ja pääsit '+g.wave+'. torniin':''}.`);
  };
  const poly=b=>{gx.beginPath();b.vertices.forEach((v,i)=>i?gx.lineTo(v.x,v.y):gx.moveTo(v.x,v.y));gx.closePath()};
  const grain=b=>{gx.save();gx.translate(b.position.x,b.position.y);gx.rotate(b.angle);gx.strokeStyle='rgba(215,149,90,.5)';gx.lineWidth=2;const w_=b.w,h=b.h;gx.beginPath();if(w_>=h){gx.moveTo(-w_/2+8,-h/6);gx.lineTo(w_/2-14,-h/6);gx.moveTo(-w_/2+16,h/5);gx.lineTo(w_/2-8,h/5)}else{gx.moveTo(-w_/6,-h/2+8);gx.lineTo(-w_/6,h/2-14);gx.moveTo(w_/5,-h/2+16);gx.lineTo(w_/5,h/2-8)}gx.stroke();gx.restore()};
@@ -825,12 +834,12 @@ function startTower(shots){
    else if(b.label==='wood'){poly(b);gx.fillStyle='#f6c98f';gx.fill();gx.lineWidth=3;gx.strokeStyle='#d7955a';gx.stroke();grain(b)}
    else if(b.label==='ice'){poly(b);gx.fillStyle='rgba(170,220,255,.9)';gx.fill();gx.lineWidth=3;gx.strokeStyle='#e8f6ff';gx.stroke()}
   }
-  for(const b of tgs)if(!b.gone){gx.save();gx.translate(b.position.x,b.position.y);gx.rotate(b.angle);snowmanArt(b.hat,b.down);gx.restore()}
+  for(const b of tgs)if(!b.gone){gx.save();gx.translate(b.position.x,b.position.y);gx.rotate(b.angle);snowmanArt(b.hat,b.down);gx.restore();if(b.gold&&!b.down){gx.fillStyle='#ffd166';for(let k=0;k<3;k++){const an=t/400+k*2.1;star5(b.position.x+Math.cos(an)*30,b.position.y-30+Math.sin(an)*12,5)}}}
   for(const b of bodies)if(b.label==='ball'){gx.save();gx.translate(b.position.x,b.position.y);const rg=gx.createRadialGradient(-5,-5,2,0,0,15);rg.addColorStop(0,'#d9d0ff');rg.addColorStop(1,'#6b5cc4');gx.fillStyle=rg;gx.beginPath();gx.arc(0,0,15,0,7);gx.fill();gx.restore()}
-  if(!g.ball&&g.left>0&&!g.end){const t0=tip(),v=g.pow*VMAX;let x=t0.x,y=t0.y,vx=Math.cos(g.ang)*v,vy=Math.sin(g.ang)*v;gx.fillStyle='rgba(255,255,255,.85)';const n=g.aim?120:14;for(let i=0;i<n*3;i++){x+=vx;vy+=G_ACC;y+=vy;if(i%3===2){gx.globalAlpha=g.aim?.95:1-i/(n*3);gx.beginPath();gx.arc(x,y,g.aim?5:4,0,7);gx.fill()}if(y>GY||x>W+40)break}gx.globalAlpha=1}
+  if(!g.end&&(g.aim||!g.reload)){const t0=tip(),v=g.pow*VMAX;let x=t0.x,y=t0.y,vx=Math.cos(g.ang)*v,vy=Math.sin(g.ang)*v;gx.fillStyle='rgba(255,255,255,.85)';const n=g.aim?120:14;for(let i=0;i<n*3;i++){x+=vx;vy+=G_ACC;y+=vy;if(i%3===2){gx.globalAlpha=g.aim?.95:1-i/(n*3);gx.beginPath();gx.arc(x,y,g.aim?5:4,0,7);gx.fill()}if(y>GY||x>W+40)break}gx.globalAlpha=1}
   gx.save();gx.translate(CX,CY);gx.rotate(g.ang);gx.translate(-g.kick*10,0);
   gx.fillStyle='#8a7be0';rr(-14,-17,88,34,12);gx.fillStyle='#6b5cc4';rr(62,-21,18,42,7);gx.fillStyle='#ffa45c';gx.fillRect(4,-17,9,34);gx.restore();
-  gx.fillStyle='#f08cb8';gx.beginPath();gx.arc(CX-6,CY+8,22,0,7);gx.fill();face(CX-6,CY+8,3.6,g.ball!=null);
+  gx.fillStyle='#f08cb8';gx.beginPath();gx.arc(CX-6,CY+8,22,0,7);gx.fill();face(CX-6,CY+8,3.6,g.reload>0);
   if(g.aim){gx.strokeStyle='rgba(255,138,31,.95)';gx.lineWidth=4;gx.beginPath();gx.arc(g.aim.p.x,g.aim.p.y,16,0,7);gx.moveTo(g.aim.p.x-24,g.aim.p.y);gx.lineTo(g.aim.p.x+24,g.aim.p.y);gx.moveTo(g.aim.p.x,g.aim.p.y-24);gx.lineTo(g.aim.p.x,g.aim.p.y+24);gx.stroke()}
   drawFx(g);
  };
