@@ -138,7 +138,7 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
 #balls{display:flex;gap:6px;flex:1;align-items:center}
 #balls i{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d9d0ff,#6b5cc4);box-shadow:0 2px 4px rgba(74,44,107,.4)}
 #balls i.used{opacity:.2}
-#balls .bn{font-size:22px;font-weight:800;color:var(--ink)}
+#balls .bn{font-size:20px;font-weight:800;color:var(--ink);white-space:nowrap;flex:none}
 #balls i.h{background:none;box-shadow:none;width:26px;height:26px}
 #balls i.h svg{width:26px;height:26px}
 #balls .tbar{flex:0 1 220px;height:16px;border-radius:8px;background:rgba(255,255,255,.6);overflow:hidden;margin-left:10px}
@@ -376,7 +376,10 @@ let TT=null;
 /* narrator voices: the child picks one on the home screen */
 const VSTY=[{n:'Tavallinen',e:'🙂',pitch:1,rate:1.15,tt:1.15},{n:'Karhu',e:'🐻',pitch:.1,rate:.95,tt:.85,pre:'growl'},{n:'Hiiri',e:'🐭',pitch:2,rate:1.4,tt:1.45,pre:'squeak'},{n:'Robotti',e:'🤖',pitch:.55,rate:.9,tt:.9,pre:'beep'}];
 const vs=()=>VSTY[S.vstyle||0]||VSTY[0];
-function webSay(t){try{const ss=speechSynthesis,v=ss.getVoices().find(v=>/^fi/i.test(v.lang));if(!v)return;ss.cancel();const st=vs(),u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=st.rate;u.pitch=st.pitch;ss.speak(u)}catch(e){}}
+/* a male Finnish voice if the device has one (Apple Onni, Microsoft Harri); otherwise the default voice, pitched down */
+const MALE=/onni|harri|mikko|male|mies/i;
+function webSay(t){try{const ss=speechSynthesis,fi=ss.getVoices().filter(v=>/^fi/i.test(v.lang)),v=fi.find(v=>MALE.test(v.name)&&!/female/i.test(v.name))||fi[0];if(!v)return;ss.cancel();
+ const st=vs(),u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=st.rate;u.pitch=MALE.test(v.name)?st.pitch:Math.max(.1,st.pitch*(st.pitch>=1&&st.pitch<2?.62:1));ss.speak(u)}catch(e){}}
 function say(t,force){if(!S.voice&&!force)return;const st=vs();if(st.pre&&S.sound)try{sfx[st.pre]()}catch(e){}
  if(st.n==='Robotti')t=t.replace(/[.!?,]/g,'').split(' ').join(', ')+'.';
  if(TT){TT.speak(t,{language:'fi',rate:st.tt}).catch(e=>{if(e&&e.code==='not_granted'){TT=null;webSay(t)}});return}webSay(t)}
@@ -852,16 +855,18 @@ function startTower(secs){
 const HEART='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#ff5a6a"/></svg>';
 const HEART0='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="rgba(255,255,255,.2)"/></svg>';
 function startSwarm(secs){
- $('#gtip').textContent='Pidä sormea ruudulla – tykki ampuu lumiukkoja!';
+ $('#gtip').textContent='Pidä sormea ruudulla – lumipalloja riittää loputtomiin! Ammu kultainen lumiukko, niin saat kolmoistykin.';
  const FX=W<700?105:150,TOP=Math.round(H*.42),BOT=H-25,PX=FX-34,PY=Math.round(TOP+(BOT-TOP)*.45),SF=Math.max(.45,(W-FX)/850);
- const g=GM={mode:'swarm',run:true,acc:0,parts:[],floats:[],score:0,hearts:5,t:0,dur:secs*60,men:[],balls:[],firing:false,aim:{x:W*.6,y:PY},ang:0,cool:0,spawn:40,kick:0,shake:0};
+ const g=GM={mode:'swarm',run:true,acc:0,parts:[],floats:[],score:0,hearts:5,t:0,dur:secs*60,men:[],balls:[],firing:false,aim:{x:W*.6,y:PY},ang:0,cool:0,spawn:40,kick:0,shake:0,multi:0,combo:0,lastK:-99};
  $('#score').textContent='★ 0';
- const hud=()=>{$('#balls').innerHTML=Array.from({length:5},(_,i)=>`<i class="h">${i<g.hearts?HEART:HEART0}</i>`).join('')+'<span class="tbar"><i id="tfill"></i></span>'};hud();
+ const hud=()=>{$('#balls').innerHTML=Array.from({length:5},(_,i)=>`<i class="h">${i<g.hearts?HEART:HEART0}</i>`).join('')+'<span class="tbar"><i id="tfill"></i></span><b class="bn" id="tsec"></b>'};hud();
  const HATS=['#7fd1bd','#ff8fc7','#8fc1ff','#b39cff'];
  const spawn=()=>{const p=g.t/g.dur,r=Math.random();let k='n';if(p>.25&&r<.22)k='f';else if(p>.4&&r>.86)k='b';
+  /* special snowmen: golden ones give the triple cannon, heart carriers give back a heart */
+  if(p>.08&&!g.men.some(m=>m.k==='g')&&Math.random()<.1)k='g';else if(g.hearts<5&&!g.men.some(m=>m.k==='h')&&Math.random()<.06)k='h';
   const y=TOP+40+Math.random()*(BOT-TOP-40),s=.75+.45*(y-TOP)/(BOT-TOP);
-  const base={n:[.75,1.15,1],f:[1.7,2.2,1],b:[.5,.65,3]}[k];
-  g.men.push({x:W+40,y,s:s*(k==='b'?1.35:k==='f'?.85:1),v:(base[0]+Math.random()*(base[1]-base[0])+p*.35)*SF,hp:base[2],max:base[2],k,hat:k==='b'?'#ff8fc7':k==='f'?null:HATS[rnd(0,3)],scarf:k==='f'?'#ffd166':null,ph:Math.random()*6,hit:0})};
+  const base={n:[.75,1.15,1],f:[1.7,2.2,1],b:[.5,.65,3],g:[.9,1.1,2],h:[.8,1,1]}[k];
+  g.men.push({x:W+40,y,s:s*(k==='b'?1.35:k==='f'?.85:1),v:(base[0]+Math.random()*(base[1]-base[0])+p*.35)*SF,hp:base[2],max:base[2],k,hat:k==='g'?'#ffd166':k==='b'?'#ff8fc7':k==='f'?null:HATS[rnd(0,3)],scarf:k==='f'?'#ffd166':null,ph:Math.random()*6,hit:0})};
  g.down=p=>{g.firing=true;g.aim=p;g.cool=0};g.move=p=>{if(g.firing)g.aim=p};g.up=()=>{g.firing=false};
  g.step=()=>{
   g.t++;const p=Math.min(1,g.t/g.dur);
@@ -871,17 +876,22 @@ function startSwarm(secs){
    for(const m of g.men){const cy=m.y-26*m.s,dist=Math.hypot(m.x-PX,cy-PY),tt=dist/15,a=Math.atan2(cy-PY,m.x-m.v*tt-PX),d=Math.abs(a-want);if(d<bd&&m.x<W+10){bd=d;best=a}}
    g.ang=Math.max(-1.25,Math.min(1.25,best??want))}
   if(g.cool>0)g.cool--;
-  if(g.firing&&g.cool<=0&&g.t<=g.dur){g.cool=7;const sp=15;g.balls.push({x:PX+Math.cos(g.ang)*52,y:PY+Math.sin(g.ang)*52,vx:Math.cos(g.ang)*sp,vy:Math.sin(g.ang)*sp});sfx.shot();g.kick=1;$('#gtip').style.opacity=0}
+  if(g.multi)g.multi--;
+  if(g.firing&&g.cool<=0&&g.t<=g.dur){g.cool=7;const sp=15;for(const da of g.multi?[-.13,0,.13]:[0]){const a=g.ang+da;g.balls.push({x:PX+Math.cos(a)*52,y:PY+Math.sin(a)*52,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}sfx.shot();g.kick=1;$('#gtip').style.opacity=0}
   for(const b of g.balls){b.x+=b.vx;b.y+=b.vy;
    for(const m of g.men){if(m.hp<=0)continue;const cy=m.y-26*m.s;if(Math.abs(b.x-m.x)<22*m.s+9&&Math.abs(b.y-cy)<38*m.s+9){b.dead=true;m.hp--;m.hit=8;m.x+=6;puff(b.x,b.y,5,'#fff',4);
-     if(m.hp<=0){g.score++;S.hits++;$('#score').textContent='★ '+g.score;sfx.pop();puff(m.x,cy,16,'#fff',7);g.floats.push({x:m.x,y:cy-40,l:1})}else sfx.splat();break}}
+     if(m.hp<=0){g.combo=g.t-g.lastK<45?g.combo+1:1;g.lastK=g.t;const pts=(m.k==='g'?3:1)+(g.combo>=3?1:0);
+      g.score+=pts;S.hits++;$('#score').textContent='★ '+g.score;sfx.pop();puff(m.x,cy,16,m.k==='g'?'#ffd166':'#fff',7);g.floats.push({x:m.x,y:cy-40,l:1,t:'+'+pts});
+      if(g.combo>=3)g.floats.push({x:m.x,y:cy-80,l:1.1,t:'Sarja x'+g.combo+'!'});
+      if(m.k==='g'){g.multi=420;sfx.level();g.floats.push({x:W*.5,y:TOP-40,l:1.8,t:'Kolmoistykki!'})}
+      if(m.k==='h'&&g.hearts<5){g.hearts++;hud();sfx.star(5);g.floats.push({x:m.x,y:cy-80,l:1.4,t:'+1 sydän!'})}}else sfx.splat();break}}
    if(b.x>W+30||b.y<-30||b.y>H+30)b.dead=true}
   g.balls=g.balls.filter(b=>!b.dead);
   for(const m of g.men){if(m.hp<=0)continue;m.x-=m.v;m.ph+=.15*m.v;if(m.hit)m.hit--;
    if(m.x<FX+20){m.hp=0;g.hearts--;hud();sfx.ouch();g.shake=10;puff(m.x,m.y-20,12,'#fff',6)}}
   g.men=g.men.filter(m=>m.hp>0);
   tickFx(g);if(g.kick)g.kick=Math.max(0,g.kick-.15);if(g.shake)g.shake--;
-  const tf=$('#tfill');if(tf)tf.style.width=(100-p*100)+'%';
+  const tf=$('#tfill');if(tf)tf.style.width=(100-p*100)+'%';const ts=$('#tsec');if(ts){const sec=Math.max(0,Math.ceil((g.dur-g.t)/60))+' s';if(ts.textContent!==sec)ts.textContent=sec}
   if(g.hearts<=0)gameOver('Lumiukot pääsivät linnaan!',`Torjuit ${g.score} lumiukkoa. Kokeile uudestaan!`);
   else if(g.t>g.dur&&!g.men.length)gameOver(g.score>=25?'Mahtava puolustus!':'Hienoa!',`Torjuit ${g.score} lumiukkoa.`);
  };
@@ -893,6 +903,8 @@ function startSwarm(secs){
   if(g.shake)gx.translate((Math.random()-.5)*g.shake,0);
   const list=[...g.men].sort((a,b)=>a.y-b.y);
   for(const m of list){gx.save();gx.translate(m.x,m.y-26*m.s-Math.abs(Math.sin(m.ph))*4);gx.rotate(Math.sin(m.ph)*.08);if(m.hit)gx.globalAlpha=.6;snowmanArt(m.hat,false,m.s,m.scarf);gx.globalAlpha=1;
+   if(m.k==='g'){gx.fillStyle='#ffd166';for(let k=0;k<3;k++){const an=t/350+k*2.1;star5(Math.cos(an)*28*m.s,-10*m.s+Math.sin(an)*14*m.s,5)}}
+   if(m.k==='h'){gx.save();gx.translate(0,-62*m.s);gx.scale(1.3,1.3);gx.fillStyle='#ff5a6a';gx.beginPath();gx.moveTo(0,8);gx.bezierCurveTo(-12,-2,-8,-12,0,-6);gx.bezierCurveTo(8,-12,12,-2,0,8);gx.fill();gx.restore()}
    if(m.max>1){for(let i=0;i<m.max;i++){gx.fillStyle=i<m.hp?'#ff5a6a':'rgba(0,0,0,.2)';gx.beginPath();gx.arc((i-1)*10,-48*m.s,4,0,7);gx.fill()}}gx.restore()}
   gx.fillStyle='#fff';for(const b of g.balls){gx.beginPath();gx.arc(b.x,b.y,7,0,7);gx.fill()}
   /* snow fort: a wall along the left edge of the field, cannon on a platform */
@@ -900,7 +912,7 @@ function startSwarm(secs){
   for(let r=0;(fy+8+r*36)<fb;r++)for(let x=FX-34-(r%2)*19;x>L0()-40;x-=38){gx.fillStyle=(r+Math.round(x/38))%2?'#fbf9ff':'#efe9ff';rr(x,fy+8+r*36,36,34,6)}
   gx.fillStyle='#f7f4ff';rr(PX-44,PY-22,88,56,12);
   const fl=Math.max(L0()+30,FX-120);gx.strokeStyle='#d7955a';gx.lineWidth=4;gx.beginPath();gx.moveTo(fl,fy);gx.lineTo(fl,fy-64);gx.stroke();gx.fillStyle='#ffa45c';gx.beginPath();gx.moveTo(fl+2,fy-64);gx.lineTo(fl+40,fy-54);gx.lineTo(fl+2,fy-44);gx.fill();
-  gx.save();gx.translate(PX,PY);gx.rotate(g.ang);gx.translate(-g.kick*6,0);gx.fillStyle='#8a7be0';rr(-12,-14,64,28,10);gx.fillStyle='#6b5cc4';rr(46,-17,14,34,6);gx.fillStyle='#ffd166';gx.fillRect(2,-14,8,28);gx.restore();
+  gx.save();gx.translate(PX,PY);gx.rotate(g.ang);gx.translate(-g.kick*6,0);gx.fillStyle=g.multi?'#ffb84d':'#8a7be0';rr(-12,-14,64,28,10);gx.fillStyle='#6b5cc4';rr(46,-17,14,34,6);gx.fillStyle='#ffd166';gx.fillRect(2,-14,8,28);gx.restore();
   gx.fillStyle='#f08cb8';gx.beginPath();gx.arc(PX-8,PY+10,18,0,7);gx.fill();face(PX-8,PY+10,3,g.firing);
   aimLine(PX,PY,g.ang,g.firing);
   drawFx(g);
