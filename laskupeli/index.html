@@ -31,6 +31,7 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
 .ib.off{opacity:.45}
 .big{background:var(--acc);color:#fff;text-shadow:0 2px 0 rgba(160,40,90,.35);font-weight:800;font-size:30px;padding:14px 44px;border-radius:999px;box-shadow:0 7px 0 #d94f86,0 14px 30px rgba(0,0,0,.3)}
 .big:active{transform:translateY(5px);box-shadow:0 2px 0 #d94f86}
+.vst{background:rgba(255,255,255,.75);color:var(--ink);font-weight:800;font-size:18px;padding:6px 18px;border-radius:999px;box-shadow:0 4px 0 rgba(107,79,153,.25)}
 .sec{background:#fff;color:var(--ink);font-weight:800;font-size:24px;padding:10px 34px;border-radius:999px;box-shadow:0 6px 0 #9fb6d6}
 .sec:active{transform:translateY(4px);box-shadow:0 2px 0 #9fb6d6}
 .ghost{background:rgba(255,255,255,.7);color:var(--plum);font-weight:700;font-size:20px;padding:10px 26px;border-radius:999px}
@@ -136,6 +137,7 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
 #balls{display:flex;gap:6px;flex:1;align-items:center}
 #balls i{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d9d0ff,#6b5cc4);box-shadow:0 2px 4px rgba(74,44,107,.4)}
 #balls i.used{opacity:.2}
+#balls .bn{font-size:22px;font-weight:800;color:var(--ink)}
 #balls i.h{background:none;box-shadow:none;width:26px;height:26px}
 #balls i.h svg{width:26px;height:26px}
 #balls .tbar{flex:0 1 220px;height:16px;border-radius:8px;background:rgba(255,255,255,.6);overflow:hidden;margin-left:10px}
@@ -204,7 +206,7 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
   </svg>
   <div>
     <div class="chips"><span class="chip">Taitoja <b id="hSkills">1/18</b></span><span class="chip">★ <b id="hStars">0</b></span><span class="chip">Lumiukkoja <b id="hHits">0</b></span></div>
-    <div class="hbtns"><button class="big" id="startBtn">Seikkailu!</button><button class="sec" id="practiceBtn">Harjoittele taitoja</button></div>
+    <div class="hbtns"><button class="big" id="startBtn">Seikkailu!</button><button class="sec" id="practiceBtn">Harjoittele taitoja</button><button class="vst" id="vstyle"></button></div>
   </div>
   <div class="foot">
     <button id="parentBtn">Aikuisille</button>
@@ -333,7 +335,7 @@ for(const a of[5,10])for(let b=1;b<=10;b++)DV(18,a*b,a);
 
 /* ---------- state ---------- */
 const KEY='albert-math-v1';
-const DEF=()=>({v:2,level:1,unlocked:1,pts:0,facts:{},seen:[],rounds:0,stars:0,hits:0,recent:[],answered:0,correct:0,sound:true,voice:true,updated:0,log:[]});
+const DEF=()=>({v:2,level:1,unlocked:1,pts:0,facts:{},seen:[],rounds:0,stars:0,hits:0,recent:[],answered:0,correct:0,sound:true,voice:true,vstyle:0,updated:0,log:[]});
 const V1MAP={1:1,2:2,3:3,4:4,5:5,6:6,7:8,8:9,9:10,10:11,11:12,12:14};
 function fix(s){const d=DEF();if(s&&s.voice===undefined)s.voice=s.sound!==false;s=Object.assign(d,s||{});
  if((s.v|0)<2){s.level=V1MAP[s.level]||1;s.v=2;s.unlocked=s.level;s.seen=[];for(let l=1;l<=s.level;l++)s.seen.push(l)}
@@ -366,11 +368,16 @@ const sfx={ok(){tone(660,.14);tone(990,.25,'sine',.18,.1)},bad(){tone(260,.3,'tr
  level(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.16,i*.11))},
  boom(){noise(.5,.5,500);tone(120,.3,'sine',.3,0,50)},thud(v){noise(.12,Math.min(.35,v),1400)},
  pop(){tone(880,.12,'square',.08,0,1500);noise(.15,.2,3000)},star(i){tone(700+i*60,.12,'triangle',.12)},
- shot(){noise(.06,.12,2500)},growl(){tone(85,.6,'sawtooth',.09,0,60);noise(.5,.12,300)},splat(){noise(.1,.18,1800)},ouch(){tone(200,.25,'sawtooth',.08,0,120)}};
+ shot(){noise(.06,.12,2500)},growl(){tone(85,.6,'sawtooth',.09,0,60);noise(.5,.12,300)},splat(){noise(.1,.18,1800)},squeak(){tone(1500,.08,'sine',.08,0,2400);tone(1900,.08,'sine',.08,.09,2600)},beep(){tone(660,.07,'square',.05);tone(990,.07,'square',.05,.08)},ouch(){tone(200,.25,'sawtooth',.08,0,120)}};
 let TT=null;
 (async()=>{try{if(window.claude&&claude.use)TT=await claude.use('tts')}catch(e){}})();
-function webSay(t){try{const ss=speechSynthesis,v=ss.getVoices().find(v=>/^fi/i.test(v.lang));if(!v)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.9;ss.speak(u)}catch(e){}}
-function say(t,force){if(!S.voice&&!force)return;if(TT){TT.speak(t,{language:'fi',rate:.9}).catch(e=>{if(e&&e.code==='not_granted'){TT=null;webSay(t)}});return}webSay(t)}
+/* narrator voices: the child picks one on the home screen */
+const VSTY=[{n:'Tavallinen',e:'🙂',pitch:1,rate:1.15,tt:1.15},{n:'Karhu',e:'🐻',pitch:.1,rate:.95,tt:.85,pre:'growl'},{n:'Hiiri',e:'🐭',pitch:2,rate:1.4,tt:1.45,pre:'squeak'},{n:'Robotti',e:'🤖',pitch:.55,rate:.9,tt:.9,pre:'beep'}];
+const vs=()=>VSTY[S.vstyle||0]||VSTY[0];
+function webSay(t){try{const ss=speechSynthesis,v=ss.getVoices().find(v=>/^fi/i.test(v.lang));if(!v)return;ss.cancel();const st=vs(),u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=st.rate;u.pitch=st.pitch;ss.speak(u)}catch(e){}}
+function say(t,force){if(!S.voice&&!force)return;const st=vs();if(st.pre&&S.sound)try{sfx[st.pre]()}catch(e){}
+ if(st.n==='Robotti')t=t.replace(/[.!?,]/g,'').split(' ').join(', ')+'.';
+ if(TT){TT.speak(t,{language:'fi',rate:st.tt}).catch(e=>{if(e&&e.code==='not_granted'){TT=null;webSay(t)}});return}webSay(t)}
 function stopSay(){try{TT&&TT.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 const SPK_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>';
 const SPK_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></svg>';
@@ -395,7 +402,7 @@ async function syncScreen(){
  fullBtn.title=full?'Poistu koko näytöstä':'Koko näyttö';
  fullBtn.setAttribute('aria-label',fullBtn.title);
  const corners=full?'M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6':'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6';
- fullBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="'+corners+'"/></svg>';
+ fullBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="'+corners+'"/></svg>';
  if(!wantsLock()){
   const old=screenLock;screenLock=null;
   if(old)await old.release().catch(()=>{});
@@ -484,7 +491,7 @@ function next(){
   cmp.innerHTML=o.map(n=>`<button data-n="${n}"><span>${n}</span><span class="dots"></span></button>`).join('');
  }else{q.style.display='flex';cmp.style.display='none';$('#pad').classList.remove('hide');renderQ()}
  renderProg();
- say((isNew?'Uusi taito! ':'')+spoken(f));
+ say((isNew?'Uusi taito. ':'')+spoken(f));
  if(isNew&&canHint(f))setTimeout(()=>{if(cur&&cur.k===k&&!cur.lock)hint(true)},300);
 }
 function renderQ(cls=''){
@@ -493,8 +500,8 @@ function renderQ(cls=''){
   mul:n(f.a)+n(TIMES)+n(f.b)+n('=')+s,div:n(f.a)+n(':')+n(f.b)+n('=')+s}[f.t];
  $('#q').innerHTML=h;
 }
-function spoken(f){return{add:`Paljonko on ${w(f.a)} plus ${w(f.b)}?`,sub:`Paljonko on ${w(f.a)} miinus ${w(f.b)}?`,mis:`${w(f.a)} plus mikä luku on ${w(f.c)}?`,mss:`${w(f.a)} miinus mikä luku on ${w(f.c)}?`,cmp:`Kumpi on isompi, ${w(f.x)} vai ${w(f.y)}?`,
- mul:`Paljonko on ${w(f.a)} kertaa ${w(f.b)}?`,div:`Paljonko on ${w(f.a)} jaettuna ${ADE[f.b]}?`}[f.t]}
+function spoken(f){return{add:`${w(f.a)} plus ${w(f.b)}`,sub:`${w(f.a)} miinus ${w(f.b)}`,mis:`${w(f.a)} plus mikä on ${w(f.c)}?`,mss:`${w(f.a)} miinus mikä on ${w(f.c)}?`,cmp:`Kumpi isompi, ${w(f.x)} vai ${w(f.y)}?`,
+ mul:`${w(f.a)} kertaa ${w(f.b)}`,div:`${w(f.a)} jaettuna ${ADE[f.b]}`}[f.t]}
 function solved(f){return{add:`${w(f.a)} plus ${w(f.b)} on ${w(f.ans)}.`,sub:`${w(f.a)} miinus ${w(f.b)} on ${w(f.ans)}.`,mis:`${w(f.a)} plus ${w(f.ans)} on ${w(f.c)}.`,mss:`${w(f.a)} miinus ${w(f.ans)} on ${w(f.c)}.`,cmp:`${w(f.y)} on isompi kuin ${w(f.x)}.`,
  mul:`${w(f.a)} kertaa ${w(f.b)} on ${w(f.ans)}.`,div:`${w(f.a)} jaettuna ${ADE[f.b]} on ${w(f.ans)}.`}[f.t]}
 
@@ -580,9 +587,9 @@ function finish(){
  $('#stars').innerHTML=round.res.map((r,i)=>`<span class="${r===1?'y':''}" style="animation-delay:${i*.12}s">★</span>`).join('');
  round.res.forEach((r,i)=>{if(r===1)setTimeout(()=>sfx.star(i),i*120)});
  const u=$('#unl');if(S.unlocked>round.startUnl){u.style.display='block';u.textContent='Uusi taito avattu: '+LV[S.unlocked]+'. Sitä voi nyt harjoitella myös erikseen!'}else u.style.display='none';
- round.shots=3+Math.ceil(st/3);round.secs=Math.round(25+st*2.5);
+ round.shots=10+Math.ceil(st/2);round.secs=Math.round(60+st*3);
  $('#doneMsg').textContent=`${st}/10 tähteä! Valitse palkintopeli:`;
- $('#gTowerS').textContent=round.shots+' tykinkuulaa';$('#gSwarmS').textContent=round.secs+' sekuntia';$('#gBunnyS').textContent=$('#gChaseS').textContent=round.secs+' sekuntia';
+ $('#gTowerS').textContent=round.secs+' sekuntia';$('#gSwarmS').textContent=round.secs+' sekuntia';$('#gBunnyS').textContent=$('#gChaseS').textContent=round.secs+' sekuntia';
  say(st>=8?'Mahtavaa! Valitse palkintopeli!':'Hyvää työtä! Valitse palkintopeli!');
 }
 
@@ -603,10 +610,14 @@ $('#practiceBtn').onclick=()=>{renderSkills();show('skills')};
 $('#skHome').onclick=()=>goHome();
 $('#skGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b)startRound(+b.dataset.l)});
 $('#sndHome').onclick=()=>{S.sound=!S.sound;save();renderSnd()};
-$('#gTower').onclick=()=>startGame('tower',round?round.shots:4);
-$('#gSwarm').onclick=()=>startGame('swarm',round?round.secs:30);
-$('#gChase').onclick=()=>startGame('chase',round?round.secs:30);
-$('#gBunny').onclick=()=>startGame('bunny',round?round.secs:30);
+const renderVst=()=>{const st=vs();$('#vstyle').textContent=st.e+' Ääni: '+st.n;$('#vstyle').setAttribute('aria-label','Kertojan ääni: '+st.n+'. Vaihda painamalla.')};
+const VHELLO={Tavallinen:'Hei Albert!',Karhu:'Mörr! Minä olen karhu!',Hiiri:'Iik! Minä olen hiiri!',Robotti:'Piip. Minä olen robotti.'};
+$('#vstyle').onclick=()=>{S.vstyle=((S.vstyle||0)+1)%VSTY.length;save();renderVst();say(VHELLO[vs().n],true)};
+renderVst();
+$('#gTower').onclick=()=>startGame('tower',round?round.secs:60);
+$('#gSwarm').onclick=()=>startGame('swarm',round?round.secs:60);
+$('#gChase').onclick=()=>startGame('chase',round?round.secs:60);
+$('#gBunny').onclick=()=>startGame('bunny',round?round.secs:60);
 $('#againBtn').onclick=()=>{const sk=round?round.skill:0;endGame();startRound(sk)};
 $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
@@ -729,8 +740,8 @@ gc.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- reward 1: cannon & towers ---------- */
 let CX=95,CY=500;const G_ACC=1*0.001*(1000/60)**2,VMAX=21;
-function startTower(shots){
- $('#gtip').textContent='Osoita sormella, mihin ammut, ja päästä irti!';
+function startTower(secs){
+ $('#gtip').textContent='Osoita sormella, mihin ammut, ja päästä irti! Kuulia riittää.';
  CX=W<700?62:95;CY=GY-30;
  if(!window.Matter){GM={run:false,parts:[],floats:[]};gameOver('Peli ei latautunut','Kokeile Lumipallosotaa.');return}
  const {Engine,Bodies,Composite,Body,Events}=Matter;
@@ -748,6 +759,8 @@ function startTower(shots){
   (x,b)=>{blk(x-28,b-25,50,50,'wood');blk(x+28,b-25,50,50,'ice');blk(x,b-75,50,50,'wood');man(x,b-100,hat());man(x-78,b,hat())},
   (x,b)=>{blk(x-50,b-60,16,120,'ice');blk(x+50,b-60,16,120,'ice');blk(x,b-128,140,16,'wood');man(x-22,b,hat());man(x+22,b,hat());man(x,b-136,hat())}
  ];
+ const build=()=>{
+ for(const b of Composite.allBodies(eng.world))if(b.label!=='ground')Composite.remove(eng.world,b);tgs.length=0;
  const plat=Math.random()<.55,xs=W<720?[.6,.86]:Math.random()<.35?[.62,.9]:[.56,.73,.9];
  const pos=xs.map((f,i)=>[Math.round(W*f),plat&&i===xs.length-1?GY-90:GY]);const lx=pos[pos.length-1][0];
  if(plat)add_(Bodies.rectangle(lx,GY-45,Math.min(190,2*(W-lx)-10),90,{isStatic:true,label:'rock',chamfer:{radius:[30,30,0,0]}}));
@@ -756,9 +769,15 @@ function startTower(shots){
  for(let i=0;i<150;i++)Engine.update(eng,1000/60);
  for(const b of Composite.allBodies(eng.world))if(!b.isStatic){Body.setVelocity(b,{x:0,y:0});Body.setAngularVelocity(b,0)}
  for(const t of tgs){t.y0=t.position.y;t.down=false}
- const g=GM={mode:'tower',eng,tgs,shots,left:shots,ball:null,fired:0,aim:null,ang:-.6,pow:.6,parts:[],floats:[],score:0,end:0,run:true,acc:0,kick:0};
- const knock=(t,dir)=>{if(t.down)return;t.down=true;t.downAt=performance.now();g.score++;S.hits++;$('#score').textContent='★ '+g.score;sfx.pop();
-  puff(t.position.x,t.position.y-20,16,'#fff');g.floats.push({x:t.position.x,y:t.position.y-50,l:1});
+ if(tgs.length>1){const gt=tgs[rnd(0,tgs.length-1)];gt.gold=true;gt.hat='#ffd166'}};
+ build();
+ const g=GM={mode:'tower',eng,tgs,t:0,dur:secs*60,reload:0,balls:[],wave:1,total:0,combo:0,lastK:0,aim:null,ang:-.6,pow:.6,parts:[],floats:[],score:0,end:0,run:true,acc:0,kick:0};
+ const knock=(t,dir)=>{if(t.down||g.building)return;t.down=true;const now=performance.now();t.downAt=now;
+  /* a golden snowman is worth three, and knocking several down close together is a combo */
+  g.combo=now-g.lastK<1300?g.combo+1:1;g.lastK=now;const pts=(t.gold?3:1)+(g.combo>=2?1:0);
+  g.score+=pts;S.hits++;$('#score').textContent='★ '+g.score;sfx.pop();if(t.gold)sfx.level();
+  puff(t.position.x,t.position.y-20,16,t.gold?'#ffd166':'#fff');g.floats.push({x:t.position.x,y:t.position.y-50,l:1,t:'+'+pts});
+  if(g.combo>=2)g.floats.push({x:t.position.x,y:t.position.y-100,l:1.3,t:['','','Tuplaosuma!','Kolmoisosuma!','Mahtavaa!'][Math.min(4,g.combo)]});
   Body.setVelocity(t,{x:t.velocity.x+dir*3,y:Math.min(t.velocity.y,-3)});Body.setAngularVelocity(t,dir*.2)};
  Events.on(eng,'collisionStart',ev=>{for(const p of ev.pairs){const a=p.bodyA,b=p.bodyB;
   for(const [s,o] of [[a,b],[b,a]]){if(s.label!=='snow'||s.down)continue;
@@ -767,8 +786,7 @@ function startTower(shots){
    else if((o.label==='wood'||o.label==='ice'||o.label==='snow')&&rv>3.2)knock(s,Math.sign(o.velocity.x-s.velocity.x)||1);
    else if(o.label==='ground'&&s.velocity.y>4)knock(s,1);}
   if(a.label==='ball'||b.label==='ball'){const ball=a.label==='ball'?a:b,o=ball===a?b:a;const sp=ball.speed;if(sp>4&&o.label!=='ground'){sfx.thud(sp/40);puff(ball.position.x,ball.position.y,6,'#fff')}else if(sp>6&&o.label==='ground')puff(ball.position.x,ball.position.y+12,5,'#fff')}}});
- const renderBalls=()=>{$('#balls').innerHTML=Array.from({length:g.shots},(_,i)=>`<i class="${i<g.fired?'used':''}"></i>`).join('')};
- renderBalls();$('#score').textContent='★ 0';
+ $('#balls').innerHTML='<span class="tbar" style="margin-left:0;flex-basis:260px"><i id="tfill"></i></span>';$('#score').textContent='★ 0';
  const tip=()=>({x:CX+Math.cos(g.ang)*70,y:CY+Math.sin(g.ang)*70});
  /* aiming: the finger marks a point the ball should fly through; the cannon works out angle and power itself
     and the dotted arc shows the whole flight, so the child adjusts by sliding the finger before letting go */
@@ -782,20 +800,28 @@ function startTower(shots){
  const fire=()=>{const t=tip(),v=g.pow*VMAX;
   const b=Bodies.circle(t.x,t.y,15,{density:.02,frictionAir:0,restitution:.25,friction:.4,label:'ball'});
   add_(b);Body.setVelocity(b,{x:Math.cos(g.ang)*v,y:Math.sin(g.ang)*v});
-  g.ball=b;g.ballT=performance.now();g.left--;g.fired++;renderBalls();sfx.boom();puff(t.x,t.y,10,'#fff');g.kick=1;$('#gtip').style.opacity=0};
- g.down=p=>{if(g.ball||g.left<=0||g.end)return;g.aim={p};aimAt(p)};
+  b.born=performance.now();g.balls.push(b);g.reload=40;sfx.boom();puff(t.x,t.y,10,'#fff');g.kick=1;$('#gtip').style.opacity=0};
+ g.down=p=>{if(g.end)return;g.aim={p};aimAt(p)};
  g.move=p=>{if(g.aim){g.aim.p=p;aimAt(p)}};
- g.up=p=>{if(!g.aim)return;if(p)aimAt(p);g.aim=null;if(p)fire()};
+ g.up=p=>{if(!g.aim)return;if(p)aimAt(p);if(g.reload>0){g.aim.wait=!!p;return}g.aim=null;if(p)fire()};
  g.step=()=>{
   Engine.update(eng,1000/60);const now=performance.now();
   for(const t of tgs){
    if(!t.down){const off=t.position.x>W+60||t.position.y>H+60;if(Math.abs(t.angle)>.7||t.position.y>t.y0+25||off)knock(t,1)}
    else if(!t.gone&&now-t.downAt>900){t.gone=true;Composite.remove(eng.world,t);puff(t.position.x,t.position.y,10,'#fff')}}
-  if(g.ball){const b=g.ball,age=now-g.ballT;if(b.position.x>W+80||b.position.x<-80||age>6000||(b.speed<.25&&age>1500)){if(b.position.x>W+80||b.position.x<-80)Composite.remove(eng.world,b);g.ball=null}}
+  /* unlimited balls: a short reload, and resting balls melt away so they don't pile up */
+  if(g.reload>0){g.reload--;if(!g.reload&&g.aim&&g.aim.wait){g.aim=null;fire()}}
+  for(const b of g.balls){const age=now-b.born,out=b.position.x>W+80||b.position.x<-80||b.position.y>H+80;
+   if(out||age>7000||(b.speed<.3&&age>2200)){b.dead=true;Composite.remove(eng.world,b);if(!out)puff(b.position.x,b.position.y,8,'#e6defc',4)}}
+  g.balls=g.balls.filter(b=>!b.dead);
+  g.t++;const tf=$('#tfill');if(tf)tf.style.width=Math.max(0,100-g.t/g.dur*100)+'%';
   tickFx(g);if(g.kick)g.kick=Math.max(0,g.kick-.08);
   const all=tgs.every(t=>t.down);
-  if(!g.end&&(all||(!g.ball&&g.left<=0)))g.end=now+(all?1300:1500);
-  if(g.end&&now>g.end)gameOver(all?'Kaikki kaatui!':g.score?'Hienoa ammuntaa!':'Ensi kerralla!',`Kaadoit ${g.score}/${tgs.length} lumiukkoa.`);
+  /* every tower set cleared brings a new one and a bonus ball, until the balls run out */
+  if(all&&!g.next&&!g.end){g.next=now+1400;g.dur+=300;g.floats.push({x:W*.6,y:H*.35,l:1.6,t:'Uudet tornit! +5 s'});sfx.level()}
+  if(g.next&&now>g.next){g.next=0;g.total+=tgs.length;g.wave++;g.building=true;build();g.building=false;g.balls=[]}
+  if(!g.end&&g.t>=g.dur){g.end=now+1800;g.aim=null;g.floats.push({x:W*.5,y:H*.35,l:1.6,t:'Aika loppui!'})}
+  if(g.end&&now>g.end)gameOver(g.wave>2?'Mahtavaa ammuntaa!':g.score?'Hienoa ammuntaa!':'Ensi kerralla!',`Sait ${g.score} tähteä${g.wave>1?' ja pääsit '+g.wave+'. torniin':''}.`);
  };
  const poly=b=>{gx.beginPath();b.vertices.forEach((v,i)=>i?gx.lineTo(v.x,v.y):gx.moveTo(v.x,v.y));gx.closePath()};
  const grain=b=>{gx.save();gx.translate(b.position.x,b.position.y);gx.rotate(b.angle);gx.strokeStyle='rgba(215,149,90,.5)';gx.lineWidth=2;const w_=b.w,h=b.h;gx.beginPath();if(w_>=h){gx.moveTo(-w_/2+8,-h/6);gx.lineTo(w_/2-14,-h/6);gx.moveTo(-w_/2+16,h/5);gx.lineTo(w_/2-8,h/5)}else{gx.moveTo(-w_/6,-h/2+8);gx.lineTo(-w_/6,h/2-14);gx.moveTo(w_/5,-h/2+16);gx.lineTo(w_/5,h/2-8)}gx.stroke();gx.restore()};
@@ -808,12 +834,12 @@ function startTower(shots){
    else if(b.label==='wood'){poly(b);gx.fillStyle='#f6c98f';gx.fill();gx.lineWidth=3;gx.strokeStyle='#d7955a';gx.stroke();grain(b)}
    else if(b.label==='ice'){poly(b);gx.fillStyle='rgba(170,220,255,.9)';gx.fill();gx.lineWidth=3;gx.strokeStyle='#e8f6ff';gx.stroke()}
   }
-  for(const b of tgs)if(!b.gone){gx.save();gx.translate(b.position.x,b.position.y);gx.rotate(b.angle);snowmanArt(b.hat,b.down);gx.restore()}
+  for(const b of tgs)if(!b.gone){gx.save();gx.translate(b.position.x,b.position.y);gx.rotate(b.angle);snowmanArt(b.hat,b.down);gx.restore();if(b.gold&&!b.down){gx.fillStyle='#ffd166';for(let k=0;k<3;k++){const an=t/400+k*2.1;star5(b.position.x+Math.cos(an)*30,b.position.y-30+Math.sin(an)*12,5)}}}
   for(const b of bodies)if(b.label==='ball'){gx.save();gx.translate(b.position.x,b.position.y);const rg=gx.createRadialGradient(-5,-5,2,0,0,15);rg.addColorStop(0,'#d9d0ff');rg.addColorStop(1,'#6b5cc4');gx.fillStyle=rg;gx.beginPath();gx.arc(0,0,15,0,7);gx.fill();gx.restore()}
-  if(!g.ball&&g.left>0&&!g.end){const t0=tip(),v=g.pow*VMAX;let x=t0.x,y=t0.y,vx=Math.cos(g.ang)*v,vy=Math.sin(g.ang)*v;gx.fillStyle='rgba(255,255,255,.85)';const n=g.aim?120:14;for(let i=0;i<n*3;i++){x+=vx;vy+=G_ACC;y+=vy;if(i%3===2){gx.globalAlpha=g.aim?.95:1-i/(n*3);gx.beginPath();gx.arc(x,y,g.aim?5:4,0,7);gx.fill()}if(y>GY||x>W+40)break}gx.globalAlpha=1}
+  if(!g.end&&(g.aim||!g.reload)){const t0=tip(),v=g.pow*VMAX;let x=t0.x,y=t0.y,vx=Math.cos(g.ang)*v,vy=Math.sin(g.ang)*v;gx.fillStyle='rgba(255,255,255,.85)';const n=g.aim?120:14;for(let i=0;i<n*3;i++){x+=vx;vy+=G_ACC;y+=vy;if(i%3===2){gx.globalAlpha=g.aim?.95:1-i/(n*3);gx.beginPath();gx.arc(x,y,g.aim?5:4,0,7);gx.fill()}if(y>GY||x>W+40)break}gx.globalAlpha=1}
   gx.save();gx.translate(CX,CY);gx.rotate(g.ang);gx.translate(-g.kick*10,0);
   gx.fillStyle='#8a7be0';rr(-14,-17,88,34,12);gx.fillStyle='#6b5cc4';rr(62,-21,18,42,7);gx.fillStyle='#ffa45c';gx.fillRect(4,-17,9,34);gx.restore();
-  gx.fillStyle='#f08cb8';gx.beginPath();gx.arc(CX-6,CY+8,22,0,7);gx.fill();face(CX-6,CY+8,3.6,g.ball!=null);
+  gx.fillStyle='#f08cb8';gx.beginPath();gx.arc(CX-6,CY+8,22,0,7);gx.fill();face(CX-6,CY+8,3.6,g.reload>0);
   if(g.aim){gx.strokeStyle='rgba(255,138,31,.95)';gx.lineWidth=4;gx.beginPath();gx.arc(g.aim.p.x,g.aim.p.y,16,0,7);gx.moveTo(g.aim.p.x-24,g.aim.p.y);gx.lineTo(g.aim.p.x+24,g.aim.p.y);gx.moveTo(g.aim.p.x,g.aim.p.y-24);gx.lineTo(g.aim.p.x,g.aim.p.y+24);gx.stroke()}
   drawFx(g);
  };
@@ -882,18 +908,18 @@ function startSwarm(secs){
    Pressure ideas borrowed from chase and runner games: the pursuer speeds up, makes telegraphed dashes and throws
    snowballs back (which can be shot down), and the cannon overheats so the child has to shoot in bursts and aim. */
 function startChase(secs){
- $('#gtip').textContent='Ammu lumiukkoa! Älä ammu liian kauan putkeen, tykki kuumenee.';
+ $('#gtip').textContent='Lumiukko hyppii! Seuraa sitä sormella ja ammu.';
  const CXs=Math.round(W*(W<700?.72:.68)),S2=W<700?1.7:2.1,narrow=W<700;
  const g=GM={mode:'chase',run:true,acc:0,parts:[],floats:[],score:0,t:0,dur:secs*60,balls:[],foes:[],firing:false,aim:null,ang:Math.PI,cool:0,kick:0,
   cam:0,sp:5.5,car:{y:0,vy:0,air:false,tilt:0,wr:0,stun:0},obs:[],next:W*.9,gap0:Math.min(CXs-60,440),hitT:0,growl:60,ph:0,sy:0,shake:0,
-  heat:0,hot:false,dash:0,warn:0,nextDash:360,nextThrow:240,anim:null,rot:0};
+  heat:0,hot:false,dash:0,warn:0,nextDash:360,anim:null,rot:0,jy:0,jvy:0,nextJump:50};
  g.gap=g.gap0*.9;
  $('#score').textContent='★ 0';$('#balls').innerHTML='<span class="tbar" style="margin-left:0;flex-basis:260px"><i id="tfill"></i></span>';
  const ground=wx=>{for(const o of g.obs)if(o.k==='ramp'&&wx>=o.x&&wx<=o.x+o.w)return (wx-o.x)/o.w*o.h;return 0};
  const smX=()=>CXs-60-g.gap;
  const pivot=()=>({x:CXs-48,y:GY-g.car.y-38});
  g.down=p=>{g.firing=true;g.aim=p;g.cool=0};g.move=p=>{if(g.firing)g.aim=p};g.up=()=>{g.firing=false};
- const finish=kind=>{if(g.anim)return;g.anim={k:kind,t:0};g.firing=false;g.foes=[];
+ const finish=kind=>{if(g.anim)return;g.anim={k:kind,t:0};g.firing=false;g.foes=[];g.jy=0;g.jvy=0;
   if(kind==='win'){sfx.level();g.floats.push({x:CXs,y:GY-140,l:1.6,t:'TÖÖT TÖÖT!'})}else{sfx.ouch();g.floats.push({x:CXs,y:GY-170,l:1.6,t:'HUPS!'})}};
  const drive=()=>{const c=g.car;g.cam+=g.sp;c.wr+=g.sp/13;
   while(g.next<g.cam+W+300){const ramp=Math.random()<.45;g.obs.push(ramp?{k:'ramp',x:g.next,w:130,h:46}:{k:'rock',x:g.next,w:44,h:30});g.next+=rnd(420,780)}
@@ -903,7 +929,7 @@ function startChase(secs){
    for(const o of g.obs)if(o.k==='rock'){const d=o.x-(wx+44);if(d>0&&d<g.sp*6){c.air=true;c.vy=8.2;break}}}
   if(c.air){c.vy-=.42;c.y+=c.vy;c.tilt=Math.max(-.35,Math.min(.3,-c.vy*.04));const gh=ground(wx);if(c.y<=gh&&c.vy<0){c.y=gh;c.air=false;c.vy=0;c.tilt=0;puff(CXs,GY-4,10,'#fff',5);sfx.thud(.15)}}
   c.prevH=c.air?0:h};
- const runner=()=>{const sw=g.cam+smX();let sh=ground(sw);for(const o of g.obs)if(o.k==='rock'&&Math.abs(o.x+22-sw)<55)sh=Math.max(sh,46-Math.abs(o.x+22-sw)*.6);g.sy=sh+Math.abs(Math.sin(g.ph))*12};
+ const runner=()=>{const sw=g.cam+smX();let sh=ground(sw);for(const o of g.obs)if(o.k==='rock'&&Math.abs(o.x+22-sw)<55)sh=Math.max(sh,46-Math.abs(o.x+22-sw)*.6);g.sy=sh+(g.jy>0?g.jy:Math.abs(Math.sin(g.ph))*12)};
  g.step=()=>{
   const c=g.car;
   if(g.anim){const a=g.anim;a.t++;
@@ -923,30 +949,33 @@ function startChase(secs){
   g.t++;const p=Math.min(1,g.t/g.dur);
   g.sp=5.5+p*2;drive();g.ph+=.2+(g.dash?.15:0);
   /* the snowman closes in, dashes after a warning and throws snowballs */
-  let app=(.42+.55*p)*(narrow?.8:1);
+  let app=(.52+.5*p)*(narrow?.75:1);
   if(g.warn){g.warn--;app*=.3;if(!g.warn){g.dash=46;sfx.growl()}}
-  else if(g.dash){g.dash--;app*=3.2}
+  else if(g.dash){g.dash--;app*=2.6}
   else if(--g.nextDash<=0){g.warn=55;g.nextDash=rnd(330,520)-Math.round(p*150)}
+  /* the snowman hops at random heights, so the shooter has to follow it with the finger */
+  if(g.jy<=0){g.jy=0;g.jvy=0;if(--g.nextJump<=0&&!g.warn){g.jvy=7+Math.random()*3;g.nextJump=rnd(8,40);sfx.thud(.08)}}
+  if(g.jvy||g.jy>0){g.jy+=g.jvy;g.jvy-=.25;if(g.jy<=0){g.jy=0;g.jvy=0;puff(smX(),GY-4,5,'#fff',3)}}
   g.gap-=app;runner();if(g.hitT)g.hitT--;
   if(--g.growl<=0){g.growl=rnd(70,130);if(g.gap<g.gap0*.7)sfx.growl()}
   const scy=GY-g.sy-26*S2;
-  if(--g.nextThrow<=0&&!g.warn){g.nextThrow=rnd(150,260)-Math.round(p*80);const sx=smX()+20*S2,sy=scy-20*S2,tx=CXs,ty=GY-c.y-40,T=48;
-   g.foes.push({x:sx,y:sy,vx:(tx-sx)/T,vy:(ty-sy)/T-.18*T/2,r:13})}
   for(const f of g.foes){f.x+=f.vx;f.y+=f.vy;f.vy+=.18;
    if(Math.abs(f.x-CXs)<56&&Math.abs(f.y-(GY-c.y-30))<40){f.dead=true;c.stun=30;g.gap=Math.max(0,g.gap-38);g.shake=8;sfx.ouch();puff(f.x,f.y,14,'#dfe8ff',6);g.floats.push({x:CXs,y:GY-c.y-100,l:1,t:'Au!'})}
    if(f.y>GY+20||f.x>W+40)f.dead=true}
   /* aiming: a light pull toward the snowman, and the shot arcs, so aiming still matters */
   const pv=pivot();g.sx=smX();g.scy=scy;
   if(g.aim){const want=Math.atan2(g.aim.y-pv.y,g.aim.x-pv.x);let a=want;
-   const dist=Math.hypot(smX()-pv.x,scy-pv.y),tt=dist/14,toS=Math.atan2(scy-.06*tt*tt*.5-pv.y,smX()-pv.x);
-   const d=Math.abs(((toS-want+Math.PI*3)%(Math.PI*2))-Math.PI);if(d<.16)a=toS;
+   /* aim help only when the finger's line passes near where the snowman is now; then it leads the hop */
+   const dx=smX()-pv.x,dy=scy-pv.y,dist=Math.hypot(dx,dy),tt=dist/14,perp=Math.abs(dx*Math.sin(want)-dy*Math.cos(want));
+   let fy=g.jy+g.jvy*tt-.125*tt*tt;if(g.jy<=0||fy<0)fy=0;const toS=Math.atan2(scy+(g.jy-fy)-.06*tt*tt*.5-pv.y,dx);
+   if(perp<55&&Math.cos(want-Math.atan2(dy,dx))>0)a=toS;
    if(Math.cos(a)>-.2)a=Math.sin(a)<0?Math.PI*1.1:Math.PI*.9;g.ang=a}
   if(g.cool>0)g.cool--;
   if(g.hot){g.heat-=1.3;if(g.heat<35)g.hot=false}else g.heat=Math.max(0,g.heat-(g.firing?.5:1.2));
-  if(g.firing&&g.cool<=0&&!g.hot){g.cool=8;g.heat+=9;if(g.heat>=100){g.heat=100;g.hot=true;sfx.bad()}const sp=14;g.balls.push({x:pv.x+Math.cos(g.ang)*46,y:pv.y+Math.sin(g.ang)*46,vx:Math.cos(g.ang)*sp,vy:Math.sin(g.ang)*sp});sfx.shot();g.kick=1;$('#gtip').style.opacity=0}
+  if(g.firing&&g.cool<=0&&!g.hot){g.cool=8;g.heat+=7;if(g.heat>=100){g.heat=100;g.hot=true;sfx.bad()}const sp=14;g.balls.push({x:pv.x+Math.cos(g.ang)*46,y:pv.y+Math.sin(g.ang)*46,vx:Math.cos(g.ang)*sp,vy:Math.sin(g.ang)*sp});sfx.shot();g.kick=1;$('#gtip').style.opacity=0}
   for(const b of g.balls){b.x+=b.vx;b.y+=b.vy;b.vy+=.12;
    for(const f of g.foes)if(!f.dead&&Math.hypot(f.x-b.x,f.y-b.y)<f.r+9){f.dead=true;b.dead=true;sfx.pop();puff(f.x,f.y,10,'#fff',5);g.floats.push({x:f.x,y:f.y-20,l:1,t:'Torjuttu!'})}
-   if(!b.dead&&Math.abs(b.x-smX())<22*S2&&Math.abs(b.y-scy)<36*S2){b.dead=true;g.gap=Math.min(g.gap0,g.gap+12);g.hitT=8;g.score++;$('#score').textContent='★ '+g.score;sfx.splat();puff(b.x,b.y,8,'#fff',5)}
+   if(!b.dead&&Math.abs(b.x-smX())<22*S2&&Math.abs(b.y-scy)<28*S2){b.dead=true;g.gap=Math.min(g.gap0,g.gap+12);g.hitT=8;g.score++;$('#score').textContent='★ '+g.score;sfx.splat();puff(b.x,b.y,8,'#fff',5)}
    if(b.x<L0()-20||b.y>GY+10||b.y<-60)b.dead=true}
   g.balls=g.balls.filter(b=>!b.dead);g.foes=g.foes.filter(f=>!f.dead);if(c.stun)c.stun--;
   tickFx(g);for(const q of g.parts)q.x-=g.sp*.5;if(g.kick)g.kick=Math.max(0,g.kick-.15);if(g.shake)g.shake--;
