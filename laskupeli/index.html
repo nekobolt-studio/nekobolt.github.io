@@ -374,7 +374,10 @@ let TT=null;
 /* narrator voices: the child picks one on the home screen */
 const VSTY=[{n:'Tavallinen',e:'🙂',pitch:1,rate:1.15,tt:1.15},{n:'Karhu',e:'🐻',pitch:.1,rate:.95,tt:.85,pre:'growl'},{n:'Hiiri',e:'🐭',pitch:2,rate:1.4,tt:1.45,pre:'squeak'},{n:'Robotti',e:'🤖',pitch:.55,rate:.9,tt:.9,pre:'beep'}];
 const vs=()=>VSTY[S.vstyle||0]||VSTY[0];
-function webSay(t){try{const ss=speechSynthesis,v=ss.getVoices().find(v=>/^fi/i.test(v.lang));if(!v)return;ss.cancel();const st=vs(),u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=st.rate;u.pitch=st.pitch;ss.speak(u)}catch(e){}}
+/* a male Finnish voice if the device has one (Apple Onni, Microsoft Harri); otherwise the default voice, pitched down */
+const MALE=/onni|harri|mikko|male|mies/i;
+function webSay(t){try{const ss=speechSynthesis,fi=ss.getVoices().filter(v=>/^fi/i.test(v.lang)),v=fi.find(v=>MALE.test(v.name)&&!/female/i.test(v.name))||fi[0];if(!v)return;ss.cancel();
+ const st=vs(),u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=st.rate;u.pitch=MALE.test(v.name)?st.pitch:Math.max(.1,st.pitch*(st.pitch>=1&&st.pitch<2?.62:1));ss.speak(u)}catch(e){}}
 function say(t,force){if(!S.voice&&!force)return;const st=vs();if(st.pre&&S.sound)try{sfx[st.pre]()}catch(e){}
  if(st.n==='Robotti')t=t.replace(/[.!?,]/g,'').split(' ').join(', ')+'.';
  if(TT){TT.speak(t,{language:'fi',rate:st.tt}).catch(e=>{if(e&&e.code==='not_granted'){TT=null;webSay(t)}});return}webSay(t)}
