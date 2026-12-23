@@ -161,6 +161,17 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
 .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .panel .ghost{background:#e6eef9;color:var(--ink)}
 /* parent */
+#mix{position:fixed;inset:0;z-index:5;background:rgba(74,44,107,.45);display:none;align-items:center;justify-content:center;padding:12px;overflow:auto}
+#mix.on{display:flex}
+#mix h3{margin:0 0 8px}
+.mixr{display:grid;grid-template-columns:minmax(120px,auto) 1fr 3.2em;align-items:center;gap:10px;margin:6px 0;font-weight:700;text-align:left}
+.mixr input{width:100%;height:44px;touch-action:pan-x;cursor:pointer;-webkit-appearance:none;appearance:none;background:transparent;--p:100%}
+.mixr input::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,#ff8fc7 var(--p),#e3dcf7 var(--p))}
+.mixr input::-moz-range-track{height:14px;border-radius:7px;background:linear-gradient(90deg,#ff8fc7 var(--p),#e3dcf7 var(--p))}
+.mixr input::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-9px;border-radius:50%;background:#fff;border:4px solid #ff8fc7;box-shadow:0 3px 0 #d94f86}
+.mixr input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:4px solid #ff8fc7}
+.mixr b{text-align:right;color:var(--plum);font-variant-numeric:tabular-nums}
+@media(max-width:400px){.mixr{grid-template-columns:1fr 2.8em}.mixr span{grid-column:1/-1;margin-bottom:-8px}}
 #parent{position:fixed;inset:0;z-index:5;background:rgba(74,44,107,.45);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 12px}
 #parent.on{display:flex}
 #parent .panel{max-width:620px;text-align:left;font:16px/1.5 system-ui,sans-serif;user-select:text;-webkit-user-select:text}
@@ -282,6 +293,14 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
 
 <div id="toast"></div>
 
+<div id="mix"><div class="panel">
+  <h3>Äänet</h3>
+  <label class="mixr"><span>🔔 Tehosteet</span><input type="range" min="0" max="100" step="5" data-k="sfx" aria-label="Tehosteiden voimakkuus"><b></b></label>
+  <label class="mixr"><span>🌲 Taustaäänet</span><input type="range" min="0" max="100" step="5" data-k="amb" aria-label="Taustaäänten voimakkuus"><b></b></label>
+  <label class="mixr"><span>🎵 Musiikki</span><input type="range" min="0" max="100" step="5" data-k="mus" aria-label="Musiikin voimakkuus"><b></b></label>
+  <label class="mixr"><span>🗣️ Kertoja</span><input type="range" min="0" max="100" step="5" data-k="nar" aria-label="Kertojan voimakkuus"><b></b></label>
+  <button class="big" id="mixClose" style="font-size:22px;padding:8px 28px;margin-top:14px">Valmis</button>
+</div></div>
 <div id="parent"><div class="panel">
   <h3>Aikuisille</h3>
   <p style="margin:0;font-size:15px">Seikkailu etenee kuin spiraali: se opettaa uuden taidon ja sekoittaa joukkoon vanhoja, ja vaikeat laskut tulevat useammin uudestaan. Taso nousee, kun vastaukset menevät hyvin, ja laskee, jos virheitä tulee paljon. Avatut taidot voi harjoitella erikseen Harjoittele-valikosta.</p>
@@ -350,7 +369,7 @@ for(const a of[5,10])for(let b=1;b<=10;b++)DV(18,a*b,a);
 const KEY='laskupeli-v1',OLDKEY='albert-math-v1';
 /* progress saved under the old key moves to the new one */
 try{const o=localStorage.getItem(OLDKEY);if(o!==null){if(localStorage.getItem(KEY)===null)localStorage.setItem(KEY,o);localStorage.removeItem(OLDKEY)}}catch(e){}
-const DEF=()=>({v:2,level:1,unlocked:1,pts:0,facts:{},seen:[],rounds:0,stars:0,hits:0,recent:[],answered:0,correct:0,sound:true,voice:true,vstyle:0,updated:0,log:[]});
+const DEF=()=>({v:2,level:1,unlocked:1,pts:0,facts:{},seen:[],rounds:0,stars:0,hits:0,recent:[],answered:0,correct:0,sound:true,voice:true,vol:{sfx:1,amb:1,mus:1,nar:1},vstyle:0,updated:0,log:[]});
 const V1MAP={1:1,2:2,3:3,4:4,5:5,6:6,7:8,8:9,9:10,10:11,11:12,12:14};
 function fix(s){const d=DEF();if(s&&s.voice===undefined)s.voice=s.sound!==false;s=Object.assign(d,s||{});
  if((s.v|0)<2){s.level=V1MAP[s.level]||1;s.v=2;s.unlocked=s.level;s.seen=[];for(let l=1;l<=s.level;l++)s.seen.push(l)}
@@ -377,8 +396,9 @@ function push(){if(!REF||!dbRead)return;if(saving){pend=true;return}saving=true;
 /* ---------- sound & speech ---------- */
 let AC=null;
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
-function tone(f,d,type='sine',vol=.18,when=0,f2){const a=S.sound&&ac();if(!a)return;const t=a.currentTime+when,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}
-function noise(d,vol=.3,freq=900){const a=S.sound&&ac();if(!a)return;const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n)**2;const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=freq;g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start()}
+const VOL=k=>{const v=S.vol&&S.vol[k];return v==null?1:v};
+function tone(f,d,type='sine',vol=.18,when=0,f2){const a=S.sound&&ac();if(!a)return;vol*=VOL('sfx');if(vol<=0)return;const t=a.currentTime+when,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}
+function noise(d,vol=.3,freq=900){const a=S.sound&&ac();if(!a)return;vol*=VOL('sfx');if(vol<=0)return;const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n)**2;const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=freq;g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start()}
 const sfx={ok(){tone(660,.14);tone(990,.25,'sine',.18,.1)},bad(){tone(260,.3,'triangle',.16,0,180)},
  level(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.16,i*.11))},
  boom(){noise(.5,.5,500);tone(120,.3,'sine',.3,0,50)},thud(v){noise(.12,Math.min(.35,v),1400)},
@@ -392,7 +412,7 @@ const vs=()=>VSTY[S.vstyle||0]||VSTY[0];
 /* a male Finnish voice if the device has one (Apple Onni, Microsoft Harri); otherwise the default voice, pitched down */
 const MALE=/onni|harri|mikko|male|mies/i;
 function webSay(t){try{const ss=speechSynthesis,fi=ss.getVoices().filter(v=>/^fi/i.test(v.lang)),v=fi.find(v=>MALE.test(v.name)&&!/female/i.test(v.name))||fi[0];if(!v)return;ss.cancel();
- const st=vs(),u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=st.rate;u.pitch=MALE.test(v.name)?st.pitch:Math.max(.1,st.pitch*(st.pitch>=1&&st.pitch<2?.62:1));ss.speak(u)}catch(e){}}
+ const st=vs(),u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=st.rate;u.volume=Math.max(.05,VOL('nar'));u.pitch=MALE.test(v.name)?st.pitch:Math.max(.1,st.pitch*(st.pitch>=1&&st.pitch<2?.62:1));ss.speak(u)}catch(e){}}
 function say(t,force){if(!S.voice&&!force)return;const st=vs();if(st.pre&&S.sound)try{sfx[st.pre]()}catch(e){}
 ambDuck(1+t.length*.075);
  if(st.n==='Robotti')t=t.replace(/[.!?,]/g,'').split(' ').join(', ')+'.';
@@ -402,7 +422,7 @@ const SPK_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const SPK_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></svg>';
 const VOICE_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/><path d="M8 9h8M8 12h5" stroke="#fff"/></svg>';
 const VOICE_OFF=VOICE_ON.replace('</svg>','<path d="M3 3l18 18" stroke="#ff5a6a" stroke-width="3"/></svg>');
-function renderSnd(){const b=$('#sndHome');b.innerHTML=S.sound?SPK_ON:SPK_OFF;b.classList.toggle('off',!S.sound);
+function renderSnd(){const b=$('#sndHome'),on=S.sound||VOL('amb')>0||VOL('mus')>0;b.innerHTML=on?SPK_ON:SPK_OFF;b.classList.toggle('off',!on);b.setAttribute('aria-label','Äänet');
  for(const id of['#voiceHome','#voiceBtn']){const v=$(id);v.innerHTML=S.voice?VOICE_ON:VOICE_OFF;v.classList.toggle('off',!S.voice);v.setAttribute('aria-label',S.voice?'Kertoja pois':'Kertoja päälle')}}
 
 /* ---------- screens ---------- */
@@ -638,7 +658,21 @@ $('#startBtn').onclick=()=>startRound(0);
 $('#practiceBtn').onclick=()=>{renderSkills();show('skills')};
 $('#skHome').onclick=()=>goHome();
 $('#skGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b)startRound(+b.dataset.l)});
-$('#sndHome').onclick=()=>{S.sound=!S.sound;save();renderSnd()};
+/* the speaker opens the sound panel: one slider each for effects, ambience, music and narrator; 0 turns that sound off */
+const mixVal=k=>Math.round(100*(k==='sfx'&&!S.sound||k==='nar'&&!S.voice?0:VOL(k)));
+function renderMix(){for(const i of document.querySelectorAll('.mixr input')){const v=mixVal(i.dataset.k);i.value=v;i.style.setProperty('--p',v+'%');i.nextElementSibling.textContent=v?v+' %':'pois'}}
+let mixPrev=null;
+function mixPreview(k){if(k==='sfx'){sfx.pop();return}if(k==='nar'){say('Hei!');return}
+ const tr=TRACKS.find(t=>t.k===k),C=ac();if(!tr||!C)return;if(mixPrev){try{mixPrev.stop()}catch(e){}mixPrev=null}if(tr.vol<=0)return;
+ const L=tr.buf?Promise.resolve():ambLoad(tr);if(L)L.then(()=>{if(!tr.buf)return;const g=C.createGain(),src=C.createBufferSource(),n=C.currentTime;src.buffer=tr.buf;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(tr.vol,n+.3);g.gain.setValueAtTime(tr.vol,n+2.2);g.gain.linearRampToValueAtTime(0,n+2.8);src.connect(g).connect(C.destination);src.start(n,10);src.stop(n+2.9);mixPrev=src})}
+for(const i of document.querySelectorAll('.mixr input')){
+ i.addEventListener('input',()=>{const k=i.dataset.k,v=+i.value/100;S.vol=Object.assign({sfx:1,amb:1,mus:1,nar:1},S.vol);
+  if(k==='sfx'){S.sound=v>0;if(v>0)S.vol.sfx=v}else if(k==='nar'){S.voice=v>0;if(!S.voice)stopSay();if(v>0)S.vol.nar=v}else S.vol[k]=v;
+  i.style.setProperty('--p',i.value+'%');i.nextElementSibling.textContent=i.value>0?i.value+' %':'pois';renderSnd()});
+ i.addEventListener('change',()=>{ac();save();mixPreview(i.dataset.k)})}
+$('#sndHome').onclick=()=>{ac();renderMix();$('#mix').classList.add('on')};
+$('#mixClose').onclick=()=>{$('#mix').classList.remove('on');if(mixPrev){try{mixPrev.stop()}catch(e){}mixPrev=null}save()};
+$('#mix').addEventListener('click',e=>{if(e.target.id==='mix')$('#mixClose').onclick()});
 const renderVst=()=>{const st=vs();$('#vstyle').textContent=st.e+' Ääni: '+st.n;$('#vstyle').setAttribute('aria-label','Kertojan ääni: '+st.n+'. Vaihda painamalla.')};
 const VHELLO={Tavallinen:'Hei!',Karhu:'Mörr! Minä olen karhu!',Hiiri:'Iik! Minä olen hiiri!',Robotti:'Piip. Minä olen robotti.'};
 $('#vstyle').onclick=()=>{S.vstyle=((S.vstyle||0)+1)%VSTY.length;save();renderVst();say(VHELLO[vs().n],true)};
@@ -654,7 +688,7 @@ $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
 function secsLabels(){const M={Tower:'tower',Swarm:'swarm',Chase:'chase',Stars:'stars',Pin:'pinball',Bunny:'bunny'};for(const k in M){const b=bestOf(M[k]);$('#g'+k+'S').innerHTML=round.secs+' sekuntia'+(b?'<br>🏆 '+b:'')}}
 /* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
-const VER='13',BUILT='23.12. 10:00';
+const VER='13',BUILT='23.12. 10:10';
 $('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
 $('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
 $('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
@@ -717,13 +751,14 @@ function startGame(mode,amount){
 }
 /* background sound: Veera's winter ambience under the outdoor games, and her "Frostbound Clash" music in Lumipallosota on top of it.
    Each loops seamlessly (crossfaded files), fades in and out, and dips while the narrator talks. */
-const TRACKS=[{f:'winter',len:52.87,games:['tower','swarm','chase','bunny'],vol:.8,duck:.35},{f:'snowfight',len:82.65,games:['swarm'],vol:.32,duck:.12}];
+const TRACKS=[{f:'winter',k:'amb',len:52.87,games:['tower','swarm','chase','bunny'],v:.8,d:.35},{f:'snowfight',k:'mus',len:82.65,games:['swarm'],v:.32,d:.12}];
+for(const tr of TRACKS){Object.defineProperty(tr,'vol',{get:()=>tr.v*VOL(tr.k)});Object.defineProperty(tr,'duck',{get:()=>tr.d*VOL(tr.k)})}
 const AMB_GAMES=['tower','swarm','chase','bunny'];let ambTalk=0;
 const ambLevel=tr=>ambTalk>performance.now()?tr.duck:tr.vol;
 function ambLoad(tr){if(tr.buf||tr.loading)return tr.loading;const C=ac();if(!C)return null;
  tr.loading=fetch(tr.f+'.m4a').then(r=>{if(!r.ok)throw 0;return r}).catch(()=>fetch(tr.f+'.mp3')).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))).then(b=>{tr.buf=b;return b}).catch(()=>{tr.loading=null});return tr.loading}
-function ambStart(){if(!S.sound)return;const C=ac();if(!C)return;
- for(const tr of TRACKS){if(tr.src||!GM||!tr.games.includes(GM.mode))continue;const go=()=>{if(tr.src||!GM||!tr.games.includes(GM.mode)||!S.sound)return;
+function ambStart(){const C=ac();if(!C)return;
+ for(const tr of TRACKS){if(tr.src||!GM||!tr.games.includes(GM.mode)||tr.vol<=0)continue;const go=()=>{if(tr.src||!GM||!tr.games.includes(GM.mode)||tr.vol<=0)return;
    tr.gain=C.createGain();tr.gain.gain.setValueAtTime(0,C.currentTime);tr.gain.gain.linearRampToValueAtTime(ambLevel(tr),C.currentTime+1.5);{const rem=(ambTalk-performance.now())/1000;if(rem>0){const e=C.currentTime+Math.max(1.5,rem);tr.gain.gain.setValueAtTime(tr.duck,e);tr.gain.gain.linearRampToValueAtTime(tr.vol,e+.8)}}tr.gain.connect(C.destination);
    tr.src=C.createBufferSource();tr.src.buffer=tr.buf;tr.src.loop=true;tr.src.loopStart=0;tr.src.loopEnd=Math.min(tr.buf.duration,tr.len);tr.src.connect(tr.gain);tr.src.start()};
   if(tr.buf)go();else{const L=ambLoad(tr);if(L)L.then(()=>tr.buf&&go())}}}
