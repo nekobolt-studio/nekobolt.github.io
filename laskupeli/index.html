@@ -394,6 +394,7 @@ const MALE=/onni|harri|mikko|male|mies/i;
 function webSay(t){try{const ss=speechSynthesis,fi=ss.getVoices().filter(v=>/^fi/i.test(v.lang)),v=fi.find(v=>MALE.test(v.name)&&!/female/i.test(v.name))||fi[0];if(!v)return;ss.cancel();
  const st=vs(),u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=st.rate;u.pitch=MALE.test(v.name)?st.pitch:Math.max(.1,st.pitch*(st.pitch>=1&&st.pitch<2?.62:1));ss.speak(u)}catch(e){}}
 function say(t,force){if(!S.voice&&!force)return;const st=vs();if(st.pre&&S.sound)try{sfx[st.pre]()}catch(e){}
+ambDuck(1+t.length*.075);
  if(st.n==='Robotti')t=t.replace(/[.!?,]/g,'').split(' ').join(', ')+'.';
  if(TT){TT.speak(t,{language:'fi',rate:st.tt}).catch(e=>{if(e&&e.code==='not_granted'){TT=null;webSay(t)}});return}webSay(t)}
 function stopSay(){try{TT&&TT.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
@@ -653,7 +654,7 @@ $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
 function secsLabels(){const M={Tower:'tower',Swarm:'swarm',Chase:'chase',Stars:'stars',Pin:'pinball',Bunny:'bunny'};for(const k in M){const b=bestOf(M[k]);$('#g'+k+'S').innerHTML=round.secs+' sekuntia'+(b?'<br>🏆 '+b:'')}}
 /* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
-const VER='13',BUILT='23.12. 09:47';
+const VER='13',BUILT='23.12. 09:51';
 $('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
 $('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
 $('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
@@ -712,9 +713,20 @@ function toW(e){const r=gc.getBoundingClientRect();return{x:(e.clientX-r.left-OX
 function startGame(mode,amount){
  endGame();show('game');worldDims();gSize();$('#gend').classList.remove('on');$('#gtip').style.opacity=1;
  if(mode==='tower')startTower(amount);else if(mode==='chase')startChase(amount);else if(mode==='bunny')startBunny(amount);else if(mode==='stars')startStars(amount);else if(mode==='pinball')startPinball(amount);else startSwarm(amount);
- if(GM){GM.last=GM.started=performance.now();GM.inputs=0;requestAnimationFrame(gLoop)}
+ if(GM){GM.last=GM.started=performance.now();GM.inputs=0;requestAnimationFrame(gLoop);if(AMB_GAMES.includes(mode))ambStart()}
 }
-function endGame(){if(GM){GM.run=false;if(GM.eng){Matter.Composite.clear(GM.eng.world);Matter.Engine.clear(GM.eng)}GM=null}}
+/* winter ambience (Veera's own recording) under the outdoor games; it loops seamlessly and dips while the narrator talks */
+const AMB_GAMES=['tower','swarm','chase','bunny'];let ambBuf=null,ambSrc=null,ambGain=null,ambLoading=null,ambTalk=0;
+const ambLevel=()=>ambTalk>performance.now()?.35:.8;
+function ambLoad(){if(ambBuf||ambLoading)return ambLoading;const C=ac();if(!C)return null;
+ ambLoading=fetch('winter.m4a').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))).then(b=>{ambBuf=b;return b}).catch(()=>{ambLoading=null});return ambLoading}
+function ambStart(){if(!S.sound||ambSrc)return;const C=ac();if(!C)return;const go=()=>{if(ambSrc||!GM||!AMB_GAMES.includes(GM.mode)||!S.sound)return;
+  ambGain=C.createGain();ambGain.gain.setValueAtTime(0,C.currentTime);ambGain.gain.linearRampToValueAtTime(ambLevel(),C.currentTime+1.5);ambGain.connect(C.destination);
+  ambSrc=C.createBufferSource();ambSrc.buffer=ambBuf;ambSrc.loop=true;ambSrc.loopStart=0;ambSrc.loopEnd=Math.min(ambBuf.duration,52.87);ambSrc.connect(ambGain);ambSrc.start()};
+ if(ambBuf)go();else{const L=ambLoad();if(L)L.then(()=>ambBuf&&go())}}
+function ambStop(){if(!ambSrc)return;const C=ac(),s=ambSrc,g=ambGain;ambSrc=ambGain=null;try{g.gain.cancelScheduledValues(C.currentTime);g.gain.setValueAtTime(g.gain.value,C.currentTime);g.gain.linearRampToValueAtTime(0,C.currentTime+.6);s.stop(C.currentTime+.65)}catch(e){}}
+function ambDuck(sec){ambTalk=performance.now()+sec*1000;if(!ambGain)return;const C=ac(),n=C.currentTime;ambGain.gain.cancelScheduledValues(n);ambGain.gain.setValueAtTime(ambGain.gain.value,n);ambGain.gain.linearRampToValueAtTime(.35,n+.2);ambGain.gain.setValueAtTime(.35,n+sec);ambGain.gain.linearRampToValueAtTime(.8,n+sec+.8)}
+function endGame(){ambStop();if(GM){GM.run=false;if(GM.eng){Matter.Composite.clear(GM.eng.world);Matter.Engine.clear(GM.eng)}GM=null}}
 function gLoop(now){
  if(!GM||!GM.run)return;const g=GM;
  g.acc+=Math.min(100,now-g.last);g.last=now;
@@ -1165,7 +1177,7 @@ function startChase(secs){
  };
 }
 
-if(location.hash==='#test'){window.__lp=()=>GM;window.__tr=()=>({SC,OX,OY})}
+if(location.hash==='#test'){window.__lp=()=>GM;window.__tr=()=>({SC,OX,OY});window.__amb=()=>({buf:ambBuf,src:ambSrc,gain:ambGain})}
 /* ---------- reward 4: Pupuloikka ---------- */
 function startBunny(secs){
  const g=GM={mode:'bunny',run:true,acc:0,parts:[],floats:[],t:0,score:0,lane:0,x:0,jump:0,bump:0,dist:0,rows:[]};
