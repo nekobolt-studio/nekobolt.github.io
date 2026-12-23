@@ -689,7 +689,7 @@ $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
 function secsLabels(){const M={Tower:'tower',Swarm:'swarm',Chase:'chase',Stars:'stars',Pin:'pinball',Bunny:'bunny'};for(const k in M){const b=bestOf(M[k]);$('#g'+k+'S').innerHTML=round.secs+' sekuntia'+(b?'<br>🏆 '+b:'')}}
 /* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
-const VER='13',BUILT='23.12. 10:20';
+const VER='13',BUILT='23.12. 10:22';
 $('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
 $('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
 $('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
@@ -748,11 +748,11 @@ function toW(e){const r=gc.getBoundingClientRect();return{x:(e.clientX-r.left-OX
 function startGame(mode,amount){
  endGame();show('game');worldDims();gSize();$('#gend').classList.remove('on');$('#gtip').style.opacity=1;
  if(mode==='tower')startTower(amount);else if(mode==='chase')startChase(amount);else if(mode==='bunny')startBunny(amount);else if(mode==='stars')startStars(amount);else if(mode==='pinball')startPinball(amount);else startSwarm(amount);
- if(GM){GM.last=GM.started=performance.now();GM.inputs=0;requestAnimationFrame(gLoop);if(AMB_GAMES.includes(mode))ambStart()}
+ if(GM){GM.last=GM.started=performance.now();GM.inputs=0;requestAnimationFrame(gLoop);ambStart()}
 }
 /* background sound: Veera's winter ambience under the outdoor games, and her "Frostbound Clash" music in Lumipallosota on top of it.
    Each loops seamlessly (crossfaded files), fades in and out, and dips while the narrator talks. */
-const TRACKS=[{f:'winter',k:'amb',len:52.87,games:['tower','swarm','chase','bunny'],v:.8,d:.35},{f:'snowfight',k:'mus',len:84.147,games:['swarm'],v:.32,d:.12},{f:'menu',k:'mus',len:90,games:[],v:.4,d:.15}];
+const TRACKS=[{f:'winter',k:'amb',len:52.87,games:['tower','swarm','chase','bunny'],v:.8,d:.35},{f:'snowfight',k:'mus',len:84.147,games:['swarm'],v:.32,d:.12},{f:'menu',k:'mus',len:90,games:[],v:.4,d:.15},{f:'games',k:'mus',len:90,games:['tower','chase','bunny','stars','pinball'],v:.42,d:.15}];
 for(const tr of TRACKS){Object.defineProperty(tr,'vol',{get:()=>tr.v*VOL(tr.k)});Object.defineProperty(tr,'duck',{get:()=>tr.d*VOL(tr.k)})}
 const AMB_GAMES=['tower','swarm','chase','bunny'];let ambTalk=0;
 const ambLevel=tr=>ambTalk>performance.now()?tr.duck:tr.vol;
