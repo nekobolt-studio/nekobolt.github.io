@@ -418,8 +418,9 @@ const SP=(n,fb,o)=>{if(!snd(n,o)&&fb)fb()};
 let TT=null;
 (async()=>{try{if(window.claude&&claude.use)TT=await claude.use('tts')}catch(e){}})();
 /* narrator voices: the child picks one on the home screen */
-const VSTY=[{n:'Tavallinen',e:'🙂',pitch:1,rate:1.15,tt:1.15},{n:'Karhu',e:'🐻',pitch:.1,rate:.95,tt:.85,pre:'growl'},{n:'Hiiri',e:'🐭',pitch:2,rate:1.4,tt:1.45,pre:'squeak'},{n:'Robotti',e:'🤖',pitch:.55,rate:.9,tt:.9,pre:'beep'}];
-const vs=()=>VSTY[S.vstyle||0]||VSTY[0];
+/* Hiiri (high and fast) was hard to understand and is switched off; it keeps its place so saved choices stay valid */
+const VSTY=[{n:'Tavallinen',e:'🙂',pitch:1,rate:1.08,tt:1.08},{n:'Karhu',e:'🐻',pitch:.35,rate:.9,tt:.85,pre:'growl'},{n:'Hiiri',e:'🐭',pitch:2,rate:1.4,tt:1.45,pre:'squeak',off:true},{n:'Robotti',e:'🤖',pitch:.6,rate:.92,tt:.92,pre:'beep'}];
+const vs=()=>{const v=VSTY[S.vstyle||0];return v&&!v.off?v:VSTY[0]};
 /* a male Finnish voice if the device has one (Apple Onni, Microsoft Harri); otherwise the default voice, pitched down */
 const MALE=/onni|harri|mikko|male|mies/i;
 let speechWarm=false;
@@ -691,7 +692,7 @@ $('#mixClose').onclick=()=>{$('#mix').classList.remove('on');if(mixPrev){try{mix
 $('#mix').addEventListener('click',e=>{if(e.target.id==='mix')$('#mixClose').onclick()});
 const renderVst=()=>{const st=vs();$('#vstyle').textContent=st.e+' Ääni: '+st.n;$('#vstyle').setAttribute('aria-label','Kertojan ääni: '+st.n+'. Vaihda painamalla.')};
 const VHELLO={Tavallinen:'Hei!',Karhu:'Mörr! Minä olen karhu!',Hiiri:'Iik! Minä olen hiiri!',Robotti:'Piip. Minä olen robotti.'};
-$('#vstyle').onclick=()=>{S.vstyle=((S.vstyle||0)+1)%VSTY.length;save();renderVst();say(VHELLO[vs().n],true)};
+$('#vstyle').onclick=()=>{let i=S.vstyle||0;do i=(i+1)%VSTY.length;while(VSTY[i].off);S.vstyle=i;save();renderVst();say(VHELLO[vs().n],true)};
 renderVst();
 $('#gTower').onclick=()=>startGame('tower',round?round.secs:60);
 $('#gSwarm').onclick=()=>startGame('swarm',round?round.secs:60);
@@ -704,7 +705,7 @@ $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
 function secsLabels(){const M={Tower:'tower',Swarm:'swarm',Chase:'chase',Stars:'stars',Pin:'pinball',Bunny:'bunny'};for(const k in M){const b=bestOf(M[k]);$('#g'+k+'S').innerHTML=round.secs+' sekuntia'+(b?'<br>🏆 '+b:'')}}
 /* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
-const VER='19',BUILT='23.12. 19:20';
+const VER='20',BUILT='23.12. 19:26';
 $('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
 $('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
 $('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
@@ -1031,18 +1032,18 @@ function startSwarm(secs){
  g.down=p=>{g.firing=true;g.aim=p;g.cool=0};g.move=p=>{if(g.firing)g.aim=p};g.up=()=>{g.firing=false};
  const nearest=()=>{let m=null,bd=1e9;for(const q of g.men){const d=Math.hypot(q.x-CX,q.y-CY);if(d<bd){bd=d;m=q}}return m};
  g.hint=()=>{if(g.t>g.dur)return null;const m=nearest();const a=m?Math.atan2(m.y-CY,m.x-CX):0;return {k:'hold',x:CX+Math.cos(a)*150,y:CY+Math.sin(a)*150}};
- const power=k=>{g.pwN=(g.pwN||0)+1;g.pw=k;g.pwT=PW[k].T;if(k==='ice')g.freeze=PW.ice.T;SP('power',sfx.level);g.floats.push({x:CX,y:CY-FR-60,l:1.8,t:PW[k].n});say(PW[k].n.replace('!',''))};
+ const power=k=>{g.pwN=(g.pwN||0)+1;g.pw=k;g.pwT=PW[k].T;if(k==='ice')g.freeze=PW.ice.T;SP('power',sfx.level);g.floats.push({x:CX,y:CY-FR-60,l:1.8,t:PW[k].n});g.pwBurst=40;for(let i=0;i<40;i++){const a=i/40*Math.PI*2,v=4+Math.random()*5;g.parts.push({x:CX+Math.cos(a)*FR,y:CY+Math.sin(a)*FR,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(4,8),l:1.3,c:i%3?PW[k].c:'#fff'})}g.shake=Math.max(g.shake||0,6)};
  const kill=(m,bx,by)=>{g.combo=g.t-g.lastK<50?g.combo+1:1;g.lastK=g.t;const pts={g:3,k:10}[m.k]||1;const bonus=g.combo>=5?1:0;
   g.score+=pts+bonus;S.hits++;$('#score').textContent='★ '+g.score;SP('pop',sfx.pop);puff(m.x,m.y,m.k==='k'?40:18,m.k==='g'?'#ffd166':'#fff',m.k==='k'?10:7);
   for(let i=0;i<5;i++)g.parts.push({x:m.x,y:m.y,vx:(Math.random()-.5)*8,vy:-Math.random()*7,r:rnd(3,5),l:1,c:m.hat||'#ff8fc7'});
   const fx=Math.max(L0()+90,Math.min(R0()-110,m.x)),fy=Math.max(T0+150,m.y);g.floats.push({x:fx,y:fy-40,l:1,t:'+'+(pts+bonus)});if(g.combo>=3)g.floats.push({x:fx,y:fy-78,l:1.1,t:'Sarja x'+g.combo+'!'});
-  if(g.combo===10||g.combo===20){sfx.level();say(g.combo===10?'Kymmenen sarja!':'Huikea sarja!')}
+  if(g.combo===10||g.combo===20){sfx.level();for(let i=0;i<24;i++){const a=Math.random()*Math.PI*2,v=3+Math.random()*5;g.parts.push({x:CX,y:CY-FR-20,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,r:rnd(3,6),l:1.2,c:['#ffd166','#ff8fc7','#7fd1bd'][i%3]})}}
   g.shake=Math.max(g.shake,m.k==='k'?18:m.k==='b'?6:2);
   if(m.k==='g')power(['tri','big','ice'][rnd(0,2)]);
   if(m.k==='h'&&g.hearts<5){g.hearts++;hud();sfx.star(5);g.floats.push({x:m.x,y:m.y-80,l:1.4,t:'+1 sydän!'})}
   /* big snowmen pop into two little fast ones, the king into four */
   if(m.k==='b'||m.k==='k'){const d=Math.hypot(m.x-CX,m.y-CY),a=Math.atan2(m.y-CY,m.x-CX),n=m.k==='k'?4:2;for(let i=0;i<n;i++){add('f',a+(i-(n-1)/2)*.35,{d:Math.max(FR+60,d),fast:.6})}}
-  if(m.k==='k'){g.kingDown=1;SP('gift',sfx.level);g.floats.push({x:CX,y:CY-FR-90,l:2,t:'Kaadoit Lumikuninkaan!'});say('Kaadoit lumikuninkaan!')}};
+  if(m.k==='k'){g.kingDown=1;SP('gift',sfx.level);g.floats.push({x:CX,y:CY-FR-90,l:2,t:'Kaadoit Lumikuninkaan!'})}};
  g.step=()=>{
   g.t++;const p=Math.min(1,g.t/g.dur);
   if(g.t<=g.dur){
@@ -1052,7 +1053,7 @@ function startSwarm(secs){
    /* gift balloons drift past: shoot one for a power-up */
    if(--g.giftT<=0){const sd=Math.random()<.5?-1:1,y=CY+(Math.random()-.5)*Math.min(H*.6,500);g.gifts.push({x:sd<0?R0()+40:L0()-40,y,vx:sd*-1.6,ph:0});g.giftT=rnd(600,780)}
    /* the snow king arrives for the last stretch */
-   if(!g.boss&&g.dur-g.t<=20*60){g.boss=true;add('k',Math.random()*Math.PI*2);g.floats.push({x:CX,y:CY-FR-60,l:2,t:'Lumikuningas tulee!'});sfx.growl();say('Lumikuningas tulee!')}}
+   if(!g.boss&&g.dur-g.t<=20*60){g.boss=true;add('k',Math.random()*Math.PI*2);g.floats.push({x:CX,y:CY-FR-60,l:2,t:'Lumikuningas tulee!'});sfx.growl()}}
   if(g.packShow)g.packShow--;
   /* time is up: the snowmen still on the field melt away */
   if(g.t===g.dur+1){for(const m of g.men){puff(m.x,m.y,10,'#fff',5);m.hp=0}g.floats.push({x:CX,y:CY-FR-60,l:1.6,t:'Aika loppui!'})}
@@ -1109,7 +1110,13 @@ function startSwarm(secs){
   gx.fillStyle='#e2d9fb';gx.beginPath();gx.arc(CX,CY,FR+10,0,7);gx.fill();
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2;gx.fillStyle=i%2?'#fbf9ff':'#efe9ff';gx.save();gx.translate(CX+Math.cos(a)*(FR+2),CY+Math.sin(a)*(FR+2));gx.rotate(a);rr(-9,-15,18,30,6);gx.restore()}
   gx.fillStyle='#f7f4ff';gx.beginPath();gx.arc(CX,CY,FR-12,0,7);gx.fill();
-  if(g.pw){gx.strokeStyle=PW[g.pw].c;gx.lineWidth=7;gx.lineCap='round';gx.beginPath();gx.arc(CX,CY,FR+20,-Math.PI/2,-Math.PI/2+Math.PI*2*g.pwT/PW[g.pw].T);gx.stroke()}
+  if(g.pw){gx.strokeStyle=PW[g.pw].c;gx.lineWidth=7;gx.lineCap='round';gx.beginPath();gx.arc(CX,CY,FR+20,-Math.PI/2,-Math.PI/2+Math.PI*2*g.pwT/PW[g.pw].T);gx.stroke();
+   /* a badge above the fort shows which power is on: three balls, one giant ball or a snowflake */
+   const bx=CX,by=CY-FR-46,pul=1+.08*Math.sin(t/120);gx.save();gx.translate(bx,by);gx.scale(pul,pul);gx.fillStyle='#fff';gx.beginPath();gx.arc(0,0,24,0,7);gx.fill();gx.strokeStyle=PW[g.pw].c;gx.lineWidth=5;gx.stroke();gx.fillStyle=PW[g.pw].c;
+   if(g.pw==='tri'){for(const dx of[-9,0,9]){gx.beginPath();gx.arc(dx,dx?4:-5,6,0,7);gx.fill()}}else if(g.pw==='big'){gx.beginPath();gx.arc(0,0,13,0,7);gx.fill();gx.fillStyle='#fff';gx.beginPath();gx.arc(-4,-4,4,0,7);gx.fill()}
+   else{gx.strokeStyle=PW[g.pw].c;gx.lineWidth=3.5;gx.lineCap='round';for(let k=0;k<3;k++){const a=k*Math.PI/3;gx.beginPath();gx.moveTo(Math.cos(a)*14,Math.sin(a)*14);gx.lineTo(-Math.cos(a)*14,-Math.sin(a)*14);gx.stroke()}}
+   gx.restore();
+   if(Math.random()<.5){const a=Math.random()*Math.PI*2;g.parts.push({x:CX+Math.cos(a)*(FR+20),y:CY+Math.sin(a)*(FR+20),vx:Math.cos(a)*1.5,vy:Math.sin(a)*1.5-1,r:rnd(2,5),l:.8,c:PW[g.pw].c})}}
   gx.save();gx.translate(CX,CY);gx.rotate(g.ang);gx.translate(-g.kick*6,0);gx.fillStyle=g.pw?PW[g.pw].c:'#8a7be0';rr(-6,-14,58,28,10);gx.fillStyle='#6b5cc4';rr(44,-17,14,34,6);gx.fillStyle='#ffd166';gx.fillRect(8,-14,8,28);
    if(g.kick>.6){gx.fillStyle='rgba(255,255,255,.9)';gx.beginPath();gx.arc(64,0,9*g.kick,0,7);gx.fill()}gx.restore();
   gx.fillStyle='#f08cb8';gx.beginPath();gx.arc(CX,CY,18,0,7);gx.fill();face(CX,CY+1,3,g.firing);
@@ -1186,7 +1193,7 @@ function startChase(secs){
     if(P.some(([px,py])=>Math.hypot(px-o.x,py-oy)<(mag&&o.k==='star'?60:44)*U)){o.gone=true;
      if(o.k==='star'){addStars(1);g.combo++;sfx.star(g.combo%8);puff(o.x,oy,5,'#ffd166',4);if(g.combo%15===0){addStars(5);SP('chime',sfx.level);g.floats.push({x:g.sx,y:SY-150*U,l:1.4,t:'Tähtiputki! +5'})}}
      else if(o.k==='gold'){addStars(5);SP('chime',sfx.level);puff(o.x,oy,12,'#ffd166',6);g.floats.push({x:o.x,y:oy-30,l:1.2,t:'+5'})}
-     else{g.pw=o.pw;g.pwT=PW[o.pw].T;if(o.pw==='shield')g.shield=1;SP('power',sfx.level);g.floats.push({x:o.x,y:oy-40,l:1.4,t:PW[o.pw].n});say(PW[o.pw].n)}}
+     else{g.pw=o.pw;g.pwT=PW[o.pw].T;if(o.pw==='shield')g.shield=1;SP('power',sfx.level);g.floats.push({x:o.x,y:oy-40,l:1.4,t:PW[o.pw].n});for(let i=0;i<30;i++){const a=i/30*Math.PI*2,v=3+Math.random()*4;g.parts.push({x:g.sx,y:SY-30,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(3,7),l:1.2,c:i%3?PW[o.pw].c:'#fff'})}}}
     continue}
    /* slush slows the dogs down, ice makes the sled slide; both stay on the road */
    if(o.k==='puddle'||o.k==='ice'){if(!o.used&&P.some(([px,py])=>Math.hypot(px-o.x,(py-oy)*1.6)<o.r+6*U)){o.used=true;
