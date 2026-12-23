@@ -344,7 +344,9 @@ for(const a of[2,5,10])for(let b=1;b<=10;b++){MU(17,a,b);if(b!==a&&b<10)MU(17,b,
 for(const a of[5,10])for(let b=1;b<=10;b++)DV(18,a*b,a);
 
 /* ---------- state ---------- */
-const KEY='albert-math-v1';
+const KEY='laskupeli-v1',OLDKEY='albert-math-v1';
+/* progress saved under the old key moves to the new one */
+try{const o=localStorage.getItem(OLDKEY);if(o!==null){if(localStorage.getItem(KEY)===null)localStorage.setItem(KEY,o);localStorage.removeItem(OLDKEY)}}catch(e){}
 const DEF=()=>({v:2,level:1,unlocked:1,pts:0,facts:{},seen:[],rounds:0,stars:0,hits:0,recent:[],answered:0,correct:0,sound:true,voice:true,vstyle:0,updated:0,log:[]});
 const V1MAP={1:1,2:2,3:3,4:4,5:5,6:6,7:8,8:9,9:10,10:11,11:12,12:14};
 function fix(s){const d=DEF();if(s&&s.voice===undefined)s.voice=s.sound!==false;s=Object.assign(d,s||{});
@@ -648,7 +650,7 @@ $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
 function secsLabels(){for(const k of ['Tower','Swarm','Chase','Stars','Pin','Bunny'])$('#g'+k+'S').textContent=round.secs+' sekuntia'}
 /* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
-const VER='11',BUILT='19.12. 10:16';
+const VER='11',BUILT='23.12. 09:06';
 $('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
 $('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
 $('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
