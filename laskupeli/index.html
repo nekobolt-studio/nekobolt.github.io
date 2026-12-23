@@ -705,7 +705,7 @@ $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
 function secsLabels(){const M={Tower:'tower',Swarm:'swarm',Chase:'chase',Stars:'stars',Pin:'pinball',Bunny:'bunny'};for(const k in M){const b=bestOf(M[k]);$('#g'+k+'S').innerHTML=round.secs+' sekuntia'+(b?'<br>🏆 '+b:'')}}
 /* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
-const VER='20',BUILT='23.12. 19:26';
+const VER='21',BUILT='23.12. 19:51';
 $('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
 $('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
 $('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
@@ -1541,7 +1541,8 @@ function startPinball(secs){
  const add=(n,x,y)=>{const p=n*g.mult;g.score+=p;$('#score').textContent=g.score;g.floats.push({x,y:y-24,l:.9,t:'+'+p})};
  const side=p=>p.x<cxp?0:1;
  /* P-O-R-O-T: every big shot lights one letter; the whole word opens the gift game (the tables' video mode) */
- const letter=()=>{if(g.sg||g.sgT||g.word>=5)return;g.word++;SP('chime',()=>sfx.star(g.word+2),{rate:.9+g.word*.06});g.floats.push({x:cxp,y:pvY-70,l:1.3,t:WORD.slice(0,g.word).join('-')});if(g.word===5)g.sgT=70};
+ const letter=()=>{if(g.sg||g.sgT||g.word>=5)return;g.word++;SP('chime',()=>sfx.star(g.word+2),{rate:.9+g.word*.06});g.floats.push({x:cxp,y:pvY-70,l:1.3,t:WORD.slice(0,g.word).join('-')});if(g.word===5){if(g.sgN<2)g.sgT=70;else{g.word=0;add(2000,cxp,pvY-90);g.floats.push({x:cxp,y:pvY-130,l:1.6,t:'POROT!'});SP('gift',sfx.level)}}};
+ /* the gift game comes at most twice a game (Veera); after that a full POROT just gives points */
  const bw=Math.min(100,pw*.24),sgY=Math.max(ty0+tw*.3,Math.min((ty0+pvY)/2,pvY-200)),slotX=k=>cxp+(k-1)*bw*1.35;
  g.lay.sgY=sgY;g.lay.sau=saucers;g.lay.lane={x:tx1-LW/2,top:laneTop};g.lay.lt=lights[0].y;const startSG=()=>{g.word=0;g.sgN++;g.sg={ph:'show',t:0,pos:[0,1,2],star:Math.floor(Math.random()*3),sw:null,left:4+Math.min(4,g.sgN),sp:Math.max(14,24-g.sgN*3),pick:-1};
   tip.style.opacity=0;flips[0].up=flips[1].up=false;g.floats.push({x:cxp,y:sgY-bw*1.3,l:1.5,t:'Lahjapeli!'});sfx.level();say('Seuraa tähteä!')};
