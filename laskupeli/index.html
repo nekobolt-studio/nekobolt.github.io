@@ -418,8 +418,9 @@ const SP=(n,fb,o)=>{if(!snd(n,o)&&fb)fb()};
 let TT=null;
 (async()=>{try{if(window.claude&&claude.use)TT=await claude.use('tts')}catch(e){}})();
 /* narrator voices: the child picks one on the home screen */
-const VSTY=[{n:'Tavallinen',e:'🙂',pitch:1,rate:1.15,tt:1.15},{n:'Karhu',e:'🐻',pitch:.1,rate:.95,tt:.85,pre:'growl'},{n:'Hiiri',e:'🐭',pitch:2,rate:1.4,tt:1.45,pre:'squeak'},{n:'Robotti',e:'🤖',pitch:.55,rate:.9,tt:.9,pre:'beep'}];
-const vs=()=>VSTY[S.vstyle||0]||VSTY[0];
+/* Hiiri (high and fast) was hard to understand and is switched off; it keeps its place so saved choices stay valid */
+const VSTY=[{n:'Tavallinen',e:'🙂',pitch:1,rate:1.08,tt:1.08},{n:'Karhu',e:'🐻',pitch:.35,rate:.9,tt:.85,pre:'growl'},{n:'Hiiri',e:'🐭',pitch:2,rate:1.4,tt:1.45,pre:'squeak',off:true},{n:'Robotti',e:'🤖',pitch:.6,rate:.92,tt:.92,pre:'beep'}];
+const vs=()=>{const v=VSTY[S.vstyle||0];return v&&!v.off?v:VSTY[0]};
 /* a male Finnish voice if the device has one (Apple Onni, Microsoft Harri); otherwise the default voice, pitched down */
 const MALE=/onni|harri|mikko|male|mies/i;
 let speechWarm=false;
@@ -691,7 +692,7 @@ $('#mixClose').onclick=()=>{$('#mix').classList.remove('on');if(mixPrev){try{mix
 $('#mix').addEventListener('click',e=>{if(e.target.id==='mix')$('#mixClose').onclick()});
 const renderVst=()=>{const st=vs();$('#vstyle').textContent=st.e+' Ääni: '+st.n;$('#vstyle').setAttribute('aria-label','Kertojan ääni: '+st.n+'. Vaihda painamalla.')};
 const VHELLO={Tavallinen:'Hei!',Karhu:'Mörr! Minä olen karhu!',Hiiri:'Iik! Minä olen hiiri!',Robotti:'Piip. Minä olen robotti.'};
-$('#vstyle').onclick=()=>{S.vstyle=((S.vstyle||0)+1)%VSTY.length;save();renderVst();say(VHELLO[vs().n],true)};
+$('#vstyle').onclick=()=>{let i=S.vstyle||0;do i=(i+1)%VSTY.length;while(VSTY[i].off);S.vstyle=i;save();renderVst();say(VHELLO[vs().n],true)};
 renderVst();
 $('#gTower').onclick=()=>startGame('tower',round?round.secs:60);
 $('#gSwarm').onclick=()=>startGame('swarm',round?round.secs:60);
@@ -704,7 +705,7 @@ $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
 function secsLabels(){const M={Tower:'tower',Swarm:'swarm',Chase:'chase',Stars:'stars',Pin:'pinball',Bunny:'bunny'};for(const k in M){const b=bestOf(M[k]);$('#g'+k+'S').innerHTML=round.secs+' sekuntia'+(b?'<br>🏆 '+b:'')}}
 /* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
-const VER='16',BUILT='23.12. 11:47';
+const VER='20',BUILT='23.12. 19:26';
 $('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
 $('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
 $('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
@@ -772,7 +773,9 @@ for(const tr of TRACKS){Object.defineProperty(tr,'vol',{get:()=>tr.v*VOL(tr.k)})
 const AMB_GAMES=['tower','swarm','chase','bunny'];let ambTalk=0;
 const ambLevel=tr=>ambTalk>performance.now()?tr.duck:tr.vol;
 function ambLoad(tr){if(tr.buf||tr.loading)return tr.loading;const C=ac();if(!C)return null;
- tr.loading=fetch(tr.f+'.m4a').then(r=>{if(!r.ok)throw 0;return r}).catch(()=>fetch(tr.f+'.mp3')).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))).then(b=>{tr.buf=b;return b}).catch(()=>{tr.loading=null});return tr.loading}
+ const get=ext=>fetch(tr.f+ext).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no)));
+ /* some browsers can't decode AAC (.m4a): then the .mp3 copy is used */
+ tr.loading=get('.m4a').catch(()=>get('.mp3')).then(b=>{tr.buf=b;return b}).catch(()=>{tr.loading=null});return tr.loading}
 function ambStart(){const C=ac();if(!C)return;
  for(const tr of TRACKS){if(tr.src||!GM||!tr.games.includes(GM.mode)||tr.vol<=0)continue;const go=()=>{if(tr.src||!GM||!tr.games.includes(GM.mode)||tr.vol<=0)return;
    tr.gain=C.createGain();tr.gain.gain.setValueAtTime(0,C.currentTime);tr.gain.gain.linearRampToValueAtTime(ambLevel(tr),C.currentTime+1.5);{const rem=(ambTalk-performance.now())/1000;if(rem>0){const e=C.currentTime+Math.max(1.5,rem);tr.gain.gain.setValueAtTime(tr.duck,e);tr.gain.gain.linearRampToValueAtTime(tr.vol,e+.8)}}tr.gain.connect(C.destination);
@@ -787,7 +790,7 @@ function menuStart(){const C=AC;if(!C||C.state!=='running'&&C.state!=='suspended
  if(MENU.buf)go();else{const L=ambLoad(MENU);if(L)L.then(()=>MENU.buf&&go())}}
 function menuStop(){if(!MENU.src)return;const C=AC,s=MENU.src,g=MENU.gain;MENU.src=MENU.gain=null;try{g.gain.cancelScheduledValues(C.currentTime);g.gain.setValueAtTime(g.gain.value,C.currentTime);g.gain.linearRampToValueAtTime(0,C.currentTime+.8);s.stop(C.currentTime+.85)}catch(e){}}
 function menuVol(){if(!MENU.src)return menuStart();if(MENU.vol<=0)return menuStop();const C=AC,g=MENU.gain.gain;g.cancelScheduledValues(C.currentTime);g.setValueAtTime(g.value,C.currentTime);g.linearRampToValueAtTime(ambLevel(MENU),C.currentTime+.15)}
-for(const ev of['touchend','click'])document.addEventListener(ev,()=>{ac();menuStart();warmSpeech()},true);
+for(const ev of['touchend','pointerup','click'])document.addEventListener(ev,()=>{ac();menuStart();warmSpeech()},true);
 document.addEventListener('keydown',()=>{ac();menuStart()},true);
 document.addEventListener('pointerdown',e=>{ac();menuStart();if(e.target.closest&&e.target.closest('button'))snd('tap',{max:2})},true);
 function ambDuck(sec){ambTalk=performance.now()+sec*1000;const C=ac();if(!C)return;const n=C.currentTime;
@@ -1029,18 +1032,18 @@ function startSwarm(secs){
  g.down=p=>{g.firing=true;g.aim=p;g.cool=0};g.move=p=>{if(g.firing)g.aim=p};g.up=()=>{g.firing=false};
  const nearest=()=>{let m=null,bd=1e9;for(const q of g.men){const d=Math.hypot(q.x-CX,q.y-CY);if(d<bd){bd=d;m=q}}return m};
  g.hint=()=>{if(g.t>g.dur)return null;const m=nearest();const a=m?Math.atan2(m.y-CY,m.x-CX):0;return {k:'hold',x:CX+Math.cos(a)*150,y:CY+Math.sin(a)*150}};
- const power=k=>{g.pwN=(g.pwN||0)+1;g.pw=k;g.pwT=PW[k].T;if(k==='ice')g.freeze=PW.ice.T;SP('power',sfx.level);g.floats.push({x:CX,y:CY-FR-60,l:1.8,t:PW[k].n});say(PW[k].n.replace('!',''))};
+ const power=k=>{g.pwN=(g.pwN||0)+1;g.pw=k;g.pwT=PW[k].T;if(k==='ice')g.freeze=PW.ice.T;SP('power',sfx.level);g.floats.push({x:CX,y:CY-FR-60,l:1.8,t:PW[k].n});g.pwBurst=40;for(let i=0;i<40;i++){const a=i/40*Math.PI*2,v=4+Math.random()*5;g.parts.push({x:CX+Math.cos(a)*FR,y:CY+Math.sin(a)*FR,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(4,8),l:1.3,c:i%3?PW[k].c:'#fff'})}g.shake=Math.max(g.shake||0,6)};
  const kill=(m,bx,by)=>{g.combo=g.t-g.lastK<50?g.combo+1:1;g.lastK=g.t;const pts={g:3,k:10}[m.k]||1;const bonus=g.combo>=5?1:0;
   g.score+=pts+bonus;S.hits++;$('#score').textContent='★ '+g.score;SP('pop',sfx.pop);puff(m.x,m.y,m.k==='k'?40:18,m.k==='g'?'#ffd166':'#fff',m.k==='k'?10:7);
   for(let i=0;i<5;i++)g.parts.push({x:m.x,y:m.y,vx:(Math.random()-.5)*8,vy:-Math.random()*7,r:rnd(3,5),l:1,c:m.hat||'#ff8fc7'});
   const fx=Math.max(L0()+90,Math.min(R0()-110,m.x)),fy=Math.max(T0+150,m.y);g.floats.push({x:fx,y:fy-40,l:1,t:'+'+(pts+bonus)});if(g.combo>=3)g.floats.push({x:fx,y:fy-78,l:1.1,t:'Sarja x'+g.combo+'!'});
-  if(g.combo===10||g.combo===20){sfx.level();say(g.combo===10?'Kymmenen sarja!':'Huikea sarja!')}
+  if(g.combo===10||g.combo===20){sfx.level();for(let i=0;i<24;i++){const a=Math.random()*Math.PI*2,v=3+Math.random()*5;g.parts.push({x:CX,y:CY-FR-20,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,r:rnd(3,6),l:1.2,c:['#ffd166','#ff8fc7','#7fd1bd'][i%3]})}}
   g.shake=Math.max(g.shake,m.k==='k'?18:m.k==='b'?6:2);
   if(m.k==='g')power(['tri','big','ice'][rnd(0,2)]);
   if(m.k==='h'&&g.hearts<5){g.hearts++;hud();sfx.star(5);g.floats.push({x:m.x,y:m.y-80,l:1.4,t:'+1 sydän!'})}
   /* big snowmen pop into two little fast ones, the king into four */
   if(m.k==='b'||m.k==='k'){const d=Math.hypot(m.x-CX,m.y-CY),a=Math.atan2(m.y-CY,m.x-CX),n=m.k==='k'?4:2;for(let i=0;i<n;i++){add('f',a+(i-(n-1)/2)*.35,{d:Math.max(FR+60,d),fast:.6})}}
-  if(m.k==='k'){g.kingDown=1;SP('gift',sfx.level);g.floats.push({x:CX,y:CY-FR-90,l:2,t:'Kaadoit Lumikuninkaan!'});say('Kaadoit lumikuninkaan!')}};
+  if(m.k==='k'){g.kingDown=1;SP('gift',sfx.level);g.floats.push({x:CX,y:CY-FR-90,l:2,t:'Kaadoit Lumikuninkaan!'})}};
  g.step=()=>{
   g.t++;const p=Math.min(1,g.t/g.dur);
   if(g.t<=g.dur){
@@ -1050,7 +1053,7 @@ function startSwarm(secs){
    /* gift balloons drift past: shoot one for a power-up */
    if(--g.giftT<=0){const sd=Math.random()<.5?-1:1,y=CY+(Math.random()-.5)*Math.min(H*.6,500);g.gifts.push({x:sd<0?R0()+40:L0()-40,y,vx:sd*-1.6,ph:0});g.giftT=rnd(600,780)}
    /* the snow king arrives for the last stretch */
-   if(!g.boss&&g.dur-g.t<=20*60){g.boss=true;add('k',Math.random()*Math.PI*2);g.floats.push({x:CX,y:CY-FR-60,l:2,t:'Lumikuningas tulee!'});sfx.growl();say('Lumikuningas tulee!')}}
+   if(!g.boss&&g.dur-g.t<=20*60){g.boss=true;add('k',Math.random()*Math.PI*2);g.floats.push({x:CX,y:CY-FR-60,l:2,t:'Lumikuningas tulee!'});sfx.growl()}}
   if(g.packShow)g.packShow--;
   /* time is up: the snowmen still on the field melt away */
   if(g.t===g.dur+1){for(const m of g.men){puff(m.x,m.y,10,'#fff',5);m.hp=0}g.floats.push({x:CX,y:CY-FR-60,l:1.6,t:'Aika loppui!'})}
@@ -1107,7 +1110,13 @@ function startSwarm(secs){
   gx.fillStyle='#e2d9fb';gx.beginPath();gx.arc(CX,CY,FR+10,0,7);gx.fill();
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2;gx.fillStyle=i%2?'#fbf9ff':'#efe9ff';gx.save();gx.translate(CX+Math.cos(a)*(FR+2),CY+Math.sin(a)*(FR+2));gx.rotate(a);rr(-9,-15,18,30,6);gx.restore()}
   gx.fillStyle='#f7f4ff';gx.beginPath();gx.arc(CX,CY,FR-12,0,7);gx.fill();
-  if(g.pw){gx.strokeStyle=PW[g.pw].c;gx.lineWidth=7;gx.lineCap='round';gx.beginPath();gx.arc(CX,CY,FR+20,-Math.PI/2,-Math.PI/2+Math.PI*2*g.pwT/PW[g.pw].T);gx.stroke()}
+  if(g.pw){gx.strokeStyle=PW[g.pw].c;gx.lineWidth=7;gx.lineCap='round';gx.beginPath();gx.arc(CX,CY,FR+20,-Math.PI/2,-Math.PI/2+Math.PI*2*g.pwT/PW[g.pw].T);gx.stroke();
+   /* a badge above the fort shows which power is on: three balls, one giant ball or a snowflake */
+   const bx=CX,by=CY-FR-46,pul=1+.08*Math.sin(t/120);gx.save();gx.translate(bx,by);gx.scale(pul,pul);gx.fillStyle='#fff';gx.beginPath();gx.arc(0,0,24,0,7);gx.fill();gx.strokeStyle=PW[g.pw].c;gx.lineWidth=5;gx.stroke();gx.fillStyle=PW[g.pw].c;
+   if(g.pw==='tri'){for(const dx of[-9,0,9]){gx.beginPath();gx.arc(dx,dx?4:-5,6,0,7);gx.fill()}}else if(g.pw==='big'){gx.beginPath();gx.arc(0,0,13,0,7);gx.fill();gx.fillStyle='#fff';gx.beginPath();gx.arc(-4,-4,4,0,7);gx.fill()}
+   else{gx.strokeStyle=PW[g.pw].c;gx.lineWidth=3.5;gx.lineCap='round';for(let k=0;k<3;k++){const a=k*Math.PI/3;gx.beginPath();gx.moveTo(Math.cos(a)*14,Math.sin(a)*14);gx.lineTo(-Math.cos(a)*14,-Math.sin(a)*14);gx.stroke()}}
+   gx.restore();
+   if(Math.random()<.5){const a=Math.random()*Math.PI*2;g.parts.push({x:CX+Math.cos(a)*(FR+20),y:CY+Math.sin(a)*(FR+20),vx:Math.cos(a)*1.5,vy:Math.sin(a)*1.5-1,r:rnd(2,5),l:.8,c:PW[g.pw].c})}}
   gx.save();gx.translate(CX,CY);gx.rotate(g.ang);gx.translate(-g.kick*6,0);gx.fillStyle=g.pw?PW[g.pw].c:'#8a7be0';rr(-6,-14,58,28,10);gx.fillStyle='#6b5cc4';rr(44,-17,14,34,6);gx.fillStyle='#ffd166';gx.fillRect(8,-14,8,28);
    if(g.kick>.6){gx.fillStyle='rgba(255,255,255,.9)';gx.beginPath();gx.arc(64,0,9*g.kick,0,7);gx.fill()}gx.restore();
   gx.fillStyle='#f08cb8';gx.beginPath();gx.arc(CX,CY,18,0,7);gx.fill();face(CX,CY+1,3,g.firing);
@@ -1127,93 +1136,79 @@ function startSwarm(secs){
    Pressure ideas borrowed from chase and runner games: the pursuer speeds up, makes telegraphed dashes and throws
    snowballs back (which can be shot down), and the cannon overheats so the child has to shoot in bursts and aim. */
 function startChase(secs){
- $('#gtip').textContent='Pidä sormea ruudulla: koirat juoksevat makkaran perässä. Aja läheltä kiviä, niin lumiukko törmää niihin!';
+ $('#gtip').textContent='Pidä sormea ruudulla: koirat seuraavat makkaraa!';
  /* Koiravaljakko: a dog sled seen from above. The finger holds a sausage and the dogs run after it.
-    The grumpy snowman follows the sled's own track but is much wider, so a near miss past a rock makes it crash
-    and lose a piece (hat, scarf, arms, nose, buttons). It also throws snowballs that land ahead as snow piles. */
- const VX0=-OX/SC,VX1=W+OX/SC,CX=(VX0+VX1)/2,VT=-OY/SC,VH=H-VT,RW=Math.min(VX1-VX0-50,620),SY=VT+VH*.6;
- const v0=Math.max(4.5,Math.min(7.5,VH*.0085)),AH=SY-VT+60,GMAX=H-SY+70,GK=GMAX/310,U=Math.max(1,Math.min(1.5,.95/SC));
- const g=GM={mode:'chase',run:true,acc:0,parts:[],floats:[],score:0,t:0,dur:secs*60,dist:0,objs:[],sx:CX,lead:CX,hold:null,gap:Math.min(190*GK,GMAX-40),
-  stun:0,shield:0,pw:null,pwT:0,lost:0,dressed:0,shake:0,combo:0,nextO:AH*.55,trail:[],smx:CX,smHit:0,ph:0,throwT:260,bridge:null,paja:null,anim:null,
-  fly:[],wx:CX,wT:0,lastHold:0,nextGift:600,bones:0,crashes:0,hits:0,stars:0};
+    Dodge rocks, trees, snow piles, slush puddles and ice patches and collect as many stars as you can. A bump spills a few stars. */
+ const VX0=-OX/SC,VX1=W+OX/SC,CX=(VX0+VX1)/2,VT=-OY/SC,VH=H-VT,RW=Math.min(VX1-VX0-50,620),SY=VT+VH*.78;
+ const v0=Math.max(4.5,Math.min(7.5,VH*.0085)),AH=SY-VT+60,U=Math.max(1,Math.min(1.5,.95/SC));
+ const g=GM={mode:'chase',run:true,acc:0,parts:[],floats:[],score:0,t:0,dur:secs*60,dist:0,objs:[],sx:CX,lead:CX,hold:null,
+  stun:0,slow:0,slip:0,slipV:0,pw:null,pwT:0,shake:0,combo:0,nextO:AH*.5,ph:0,bridge:null,paja:null,anim:null,
+  fly:[],wx:CX,wT:0,lastHold:0,nextGift:600,hits:0,stars:0};
  $('#score').textContent='★ 0';$('#balls').innerHTML='<span class="tbar" style="margin-left:0;flex-basis:260px"><i id="tfill"></i></span>';
- const PIECES=[['hat','Pipo lensi!'],['scarf','Huivi lähti!'],['armL','Käsi irtosi!'],['armR','Toinen käsi!'],['nose','Porkkana lensi!'],['btn','Napit putosi!']];
- const HATC=['#b39cff','#7fd1bd','#8fc1ff','#ffa45c'];
- const PW={turbo:{n:'Turbo!',c:'#ffb84d',T:360},magnet:{n:'Magneetti!',c:'#ff8fc7',T:420},shield:{n:'Kilpi!',c:'#8fc1ff',T:600}};
+  const PW={turbo:{n:'Turbo!',c:'#ffb84d',T:360},magnet:{n:'Magneetti!',c:'#ff8fc7',T:420},shield:{n:'Kilpi!',c:'#8fc1ff',T:600}};
  const hw=wd=>{const b=g.bridge;return b&&wd>b.d0&&wd<b.d1?RW*.32:RW/2};
  const yOf=wd=>SY-(wd-g.dist);
  const lanes=()=>[CX-RW/3,CX,CX+RW/3];
- const spd=()=>v0*(1+.25*Math.min(1,g.t/g.dur))*(g.stun?.35:g.pw==='turbo'?1.55:g.hold?1:.8);
- /* what lies ahead: rocks and trees, rows of stars, bones and gifts */
+ const spd=()=>v0*(1+.35*Math.min(1,g.t/g.dur))*(g.stun?.35:g.slow?.55:g.pw==='turbo'?1.5:g.hold?1:.8);
+ /* what lies ahead: rocks, trees, snow piles, slush puddles, ice patches, rows of stars, golden stars and gifts */
+ const BAD=['rock','rock','tree','pile','puddle','ice'];
  const spawn=()=>{const wd=g.dist+AH,L=lanes(),p=g.t/g.dur,br=g.bridge&&wd>g.bridge.d0-40&&wd<g.bridge.d1+40;
-  if(br){g.objs.push({k:'star',x:CX,wd});g.nextO+=60;return}
-  const free=rnd(0,2),n=Math.random()<.25+.35*p?2:1,used=[free];
-  for(let i=0;i<n;i++){let l;do l=rnd(0,2);while(used.includes(l));used.push(l);
-   g.objs.push({k:Math.random()<.6?'rock':'tree',x:L[l]+rnd(-RW*.07,RW*.07),wd:wd+rnd(-20,20),r:(Math.random()<.6?22:26)*U})}
+  if(br){g.objs.push({k:'star',x:CX,wd});if(Math.random()<.3)g.objs.push({k:'puddle',x:CX+rnd(-1,1)*RW*.18,wd:wd+70,r:24*U});g.nextO+=80;return}
+  const free=rnd(0,2),n=Math.random()<(p<.25?0:.45*p)?2:1,used=[free];
+  for(let i=0;i<n;i++){let l;do l=rnd(0,2);while(used.includes(l));used.push(l);const k=BAD[rnd(0,BAD.length-1)];
+   g.objs.push({k,x:L[l]+rnd(-RW*.07,RW*.07),wd:wd+rnd(-20,20),r:(k==='ice'?40:k==='puddle'?30:k==='tree'?26:22)*U})}
   if(g.t>=g.nextGift&&g.t<g.dur-240){g.nextGift=g.t+rnd(600,780);const ks=Object.keys(PW);g.objs.push({k:'gift',x:L[free],wd,pw:ks[rnd(0,ks.length-1)]})}
-  else if(Math.random()<.22)g.objs.push({k:'bone',x:L[free],wd});
-  else{const l2=rnd(0,2),c=rnd(2,4),dx=(L[l2]-L[free])/c;for(let i=0;i<c;i++)g.objs.push({k:'star',x:L[free]+dx*i,wd:wd+40+i*48})}
-  g.nextO+=rnd(170,240)*(1-.2*p)};
- const losePiece=()=>{const pc=PIECES[g.lost];g.lost++;g.score+=5;g.crashes++;$('#score').textContent='★ '+g.score;
-  const smy=SY+g.gap;g.fly.push({k:pc[0],x:g.smx,y:smy-40,vx:rnd(-4,4),vy:-rnd(7,10),r:0,c:HATC[g.dressed%HATC.length]});
-  g.floats.push({x:g.smx,y:Math.min(H-40,smy-70),l:1.4,t:pc[1]});if(g.lost===1||g.lost===5)say(pc[1]);
-  if(g.lost>=PIECES.length){g.lost=0;g.dressed++;g.floats.push({x:g.smx,y:Math.min(H-40,smy-110),l:1.8,t:'Uudet vaatteet!'})}};
- g.hint=()=>{if(g.anim)return null;const L=lanes(),f=L.reduce((a,b)=>Math.abs(b-g.sx)>Math.abs(a-g.sx)?b:a);
+  else if(Math.random()<.15)g.objs.push({k:'gold',x:L[free],wd});
+  else{const l2=rnd(0,2),c=rnd(3,5),dx=(L[l2]-L[free])/c;for(let i=0;i<c;i++)g.objs.push({k:'star',x:L[free]+dx*i,wd:wd+40+i*48})}
+  g.nextO+=rnd(150,220)*(1-.25*p)};
+ const addStars=(n,x,y)=>{g.score+=n;g.stars+=n;$('#score').textContent='★ '+g.score};
+  g.hint=()=>{if(g.anim)return null;const L=lanes(),f=L.reduce((a,b)=>Math.abs(b-g.sx)>Math.abs(a-g.sx)?b:a);
   return{k:'drag',x:g.sx,y:Math.min(H-60,SY+50),x2:f,y2:Math.min(H-60,SY+50),force:g.t>200&&g.t-g.lastHold>150}};
  g.SY=SY;g.CX=CX;g.RW=RW;g.VT=VT;
- g.down=p=>{g.hold={x:p.x,y:p.y}};g.move=p=>{if(g.hold)g.hold={x:p.x,y:p.y}};g.up=()=>{g.hold=null};
- const finish=k=>{if(g.anim)return;g.anim={k,t:0};g.hold=null;
-  if(k==='win'){SP('horn',sfx.level);g.floats.push({x:CX,y:SY-160,l:1.8,t:'Perillä!'})}else{SP('ouch',sfx.ouch);g.shake=12;g.floats.push({x:g.sx,y:SY-120,l:1.8,t:'Kiinni jäi!'})}};
+ g.down=p=>{g.hold={x:p.x,y:p.y};$('#gtip').style.opacity=0};g.move=p=>{if(g.hold)g.hold={x:p.x,y:p.y}};g.up=()=>{g.hold=null};
+ const finish=()=>{if(g.anim)return;g.anim={k:'win',t:0};g.hold=null;SP('horn',sfx.level);g.floats.push({x:CX,y:SY-160,l:1.8,t:'Perillä!'})};
  const steer=(slow)=>{const lim=hw(g.dist+90)-26,lim2=hw(g.dist)-22;
   let tx=g.hold?g.hold.x:g.wx;if(!g.hold&&--g.wT<=0){g.wT=rnd(40,90);g.wx=CX+rnd(-RW*.4,RW*.4)}
-  const ts=(g.pw==='turbo'?8.5:6.5)*(slow?.4:1);g.lead+=Math.max(-ts,Math.min(ts,tx-g.lead));g.lead=Math.max(CX-lim,Math.min(CX+lim,g.lead));
+  const ts=(g.pw==='turbo'?8.5:6.5)*(slow?.4:1)*(g.slip?.25:1);g.lead+=Math.max(-ts,Math.min(ts,tx-g.lead))+(g.slip?g.slipV:0);g.lead=Math.max(CX-lim,Math.min(CX+lim,g.lead));
   g.sx+=(g.lead-g.sx)*.13;g.sx=Math.max(CX-lim2,Math.min(CX+lim2,g.sx))};
  const pts=()=>[[g.sx,SY],[(g.sx+g.lead)/2,SY-48*U],[g.lead,SY-92*U]];
  g.step=()=>{
   g.ph+=.25;if(g.shake)g.shake--;tickFx(g);
   for(const f of g.fly){f.x+=f.vx;f.y+=f.vy;f.vy+=.4;f.r+=.2}g.fly=g.fly.filter(f=>f.y<H+60);
   if(g.anim){const a=g.anim;a.t++;
-   if(a.k==='win'){g.dist+=v0*.8;g.hold={x:CX};steer();g.gap+=3;
-    if(a.t%5===0)for(let k=0;k<4;k++)g.parts.push({x:rnd(VX0,VX1),y:VT-10,vx:(Math.random()-.5)*2,vy:Math.random()*2,r:rnd(4,7),l:1.8,c:['#ff8fc7','#ffd166','#7fd1bd','#b39cff','#8fc1ff'][rnd(0,4)]})}
-   else{g.gap=Math.max(-10,g.gap-3)}
-   if(a.t===150)a.k==='win'?gameOver('Perillä!',`Pääsit pajalle! Keräsit ${g.stars} tähteä ja lumiukko törmäsi ${g.crashes} kertaa.`):gameOver('Lumiukko sai kiinni!',`Keräsit ${g.stars} tähteä. Ohjaa makkaralla kivien ohi!`,true);
+   g.dist+=v0*.8;g.hold={x:CX};steer();
+   if(a.t%5===0)for(let k=0;k<4;k++)g.parts.push({x:rnd(VX0,VX1),y:VT-10,vx:(Math.random()-.5)*2,vy:Math.random()*2,r:rnd(4,7),l:1.8,c:['#ff8fc7','#ffd166','#7fd1bd','#b39cff','#8fc1ff'][rnd(0,4)]});
+   if(a.t===150)gameOver('Perillä!',`Pääsit pajalle ja keräsit ${g.score} tähteä!`+(g.hits?'':' Et törmännyt kertaakaan!'));
    return}
-  g.t++;const p=Math.min(1,g.t/g.dur);if(g.hold)g.lastHold=g.t;
-  if(g.stun)g.stun--;if(g.smHit)g.smHit--;if(g.pw&&--g.pwT<=0)g.pw=null;
+  g.t++;const p=Math.min(1,g.t/g.dur);if(g.hold)g.lastHold=g.t;if(g.t===240)$('#gtip').style.opacity=0;
+  if(g.stun)g.stun--;if(g.slow)g.slow--;if(g.slip)g.slip--;if(g.pw&&--g.pwT<=0)g.pw=null;
   const v=spd();g.dist+=v;steer(g.stun>0);
   while(g.dist+AH>g.nextO)spawn();
   if(!g.bridge&&p>.45)g.bridge={d0:g.dist+AH+40,d1:g.dist+AH+40+v0*60*5};
   if(!g.paja&&g.dur-g.t<=300)g.paja={wd:g.dist+v0*1.1*300};
-  /* sled track for the snowman to follow */
-  g.trail.push([g.dist,g.sx]);while(g.trail.length>2&&g.trail[1][0]<g.dist-GMAX-60)g.trail.shift();
-  const back=g.dist-g.gap;let tx=g.trail[0][1];for(const [d,x] of g.trail)if(d<=back)tx=x;else break;
-  g.smx+=(tx-g.smx)*.2;
-  /* the gap: the snowman slowly closes in, faster if the dogs have no sausage or the sled crashed */
-  let c=g.t<240?0:.1+.12*p;if(!g.hold)c+=.22;if(g.stun)c+=.5;if(g.pw==='turbo')c-=1.1;if(g.smHit)c-=1.2;c*=GK;
-  g.gap=Math.min(GMAX,g.gap-c);
-  /* snowballs: a shadow shows where it lands, then it becomes a snow pile */
-  if(--g.throwT<=0&&!g.smHit&&!(g.bridge&&g.dist>g.bridge.d0-AH&&g.dist<g.bridge.d1)){g.throwT=rnd(230,330)-Math.round(p*90);
-   const tx2=g.lead+(g.lead-g.sx)*1.5+rnd(-30,30),wd=g.dist+(SY-VT)*.55;g.objs.push({k:'ball',x:Math.max(CX-RW/2+30,Math.min(CX+RW/2-30,tx2)),wd,t:0,F:55,x0:g.smx,y0:SY+g.gap-60});sfx.growl()}
-  const P=pts(),mag=g.pw==='magnet';
+   const P=pts(),mag=g.pw==='magnet';
   for(const o of g.objs){if(o.gone)continue;const oy=yOf(o.wd);
-   if(o.k==='ball'){o.t++;if(o.t>=o.F){o.k='pile';o.r=24;SP('splat',sfx.splat,{max:3});puff(o.x,oy,12,'#fff',5)}continue}
-   if(o.k==='star'||o.k==='bone'||o.k==='gift'){
+   if(o.k==='star'||o.k==='gold'||o.k==='gift'){
     if(mag&&o.k==='star'&&oy>VT&&oy<SY+20){o.x+=(g.sx-o.x)*.12;o.wd+=(g.dist-o.wd)*.06}
     if(P.some(([px,py])=>Math.hypot(px-o.x,py-oy)<(mag&&o.k==='star'?60:44)*U)){o.gone=true;
-     if(o.k==='star'){g.score++;g.stars++;g.combo++;sfx.star(g.combo%8);puff(o.x,oy,5,'#ffd166',4);$('#score').textContent='★ '+g.score}
-     else if(o.k==='bone'){g.gap=Math.min(GMAX,g.gap+40*GK);SP('carrot',sfx.ok);g.floats.push({x:o.x,y:oy-30,l:1,t:'Hau hau!'})}
-     else{g.pw=o.pw;g.pwT=PW[o.pw].T;if(o.pw==='shield')g.shield=1;SP('power',sfx.level);g.floats.push({x:o.x,y:oy-40,l:1.4,t:PW[o.pw].n});say(PW[o.pw].n)}}
+     if(o.k==='star'){addStars(1);g.combo++;sfx.star(g.combo%8);puff(o.x,oy,5,'#ffd166',4);if(g.combo%15===0){addStars(5);SP('chime',sfx.level);g.floats.push({x:g.sx,y:SY-150*U,l:1.4,t:'Tähtiputki! +5'})}}
+     else if(o.k==='gold'){addStars(5);SP('chime',sfx.level);puff(o.x,oy,12,'#ffd166',6);g.floats.push({x:o.x,y:oy-30,l:1.2,t:'+5'})}
+     else{g.pw=o.pw;g.pwT=PW[o.pw].T;if(o.pw==='shield')g.shield=1;SP('power',sfx.level);g.floats.push({x:o.x,y:oy-40,l:1.4,t:PW[o.pw].n});for(let i=0;i<30;i++){const a=i/30*Math.PI*2,v=3+Math.random()*4;g.parts.push({x:g.sx,y:SY-30,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(3,7),l:1.2,c:i%3?PW[o.pw].c:'#fff'})}}}
     continue}
-   /* rocks, trees and snow piles: the sled bumps, the snowman crashes */
-   if(!g.stun&&P.some(([px,py])=>Math.hypot(px-o.x,py-oy)<o.r+16*U)){o.gone=true;puff(o.x,oy,14,'#fff',6);
+   /* slush slows the dogs down, ice makes the sled slide; both stay on the road */
+   if(o.k==='puddle'||o.k==='ice'){if(!o.used&&P.some(([px,py])=>Math.hypot(px-o.x,(py-oy)*1.6)<o.r+6*U)){o.used=true;
+     if(o.k==='puddle'){g.slow=50;SP('splat',sfx.splat,{max:2});puff(o.x,oy,10,'#9fc4e8',5);g.floats.push({x:g.sx,y:SY-60,l:1,t:'Lits!'})}
+     else{g.slip=70;g.slipV=(Math.random()<.5?-1:1)*2.2;sfx.squeak();g.floats.push({x:g.sx,y:SY-60,l:1,t:'Liukasta!'})}}continue}
+   /* rocks, trees and snow piles: a bump, and a few stars spill out */
+   if(!g.stun&&P.some(([px,py])=>Math.hypot(px-o.x,py-oy)<o.r+8*U)){o.gone=true;puff(o.x,oy,14,'#fff',6);
     if(g.pw==='shield'){g.pw=null;g.floats.push({x:o.x,y:oy-30,l:1,t:'Pum!'});SP('bump',sfx.thud)}
-    else{g.stun=45;g.combo=0;g.hits++;g.shake=10;SP('ouch',sfx.ouch);g.floats.push({x:g.sx,y:SY-60,l:1,t:'Aijai!'})}continue}
-   const smy=SY+g.gap;if(!o.smHit&&!g.smHit&&Math.abs(oy-smy)<26*U&&Math.abs(o.x-g.smx)<o.r+44*U){o.smHit=o.gone=true;g.smHit=40;g.shake=8;SP('boom',sfx.boom);puff(o.x,oy,20,'#fff',8);losePiece()}}
+    else{g.stun=35;g.combo=0;g.hits++;g.shake=10;SP('ouch',sfx.ouch);const n=Math.min(3,g.score);g.score-=n;$('#score').textContent='★ '+g.score;
+     for(let k=0;k<n;k++)g.fly.push({k:'star',x:g.sx,y:SY-20,vx:rnd(-5,5),vy:-rnd(6,10),r:0});g.floats.push({x:g.sx,y:SY-70,l:1,t:n?'Aijai! −'+n:'Aijai!'})}}}
   g.objs=g.objs.filter(o=>!o.gone&&yOf(o.wd)<H+120);
   for(const q of g.parts)q.y+=v*.6;
   if(g.t%3===0)puff(g.sx+rnd(-8,8),SY+30,1,'#fff',2);
   const tf=$('#tfill');if(tf)tf.style.width=(100-p*100)+'%';
-  if(g.gap<34)finish('lose');else if(g.t>=g.dur)finish('win');
+  if(g.t>=g.dur)finish();
  };
  /* ---- drawing ---- */
  const dog=(x,y,c,ph,look)=>{gx.save();gx.translate(x,y);gx.scale(U,U);
@@ -1230,24 +1225,8 @@ function startChase(secs){
  const sausage=(x,y)=>{gx.save();gx.translate(x,y);gx.rotate(-.4+Math.sin(g.ph*.3)*.1);gx.fillStyle='#e8735a';rr(-22,-8,44,16,8);gx.fillStyle='#f39a7f';rr(-17,-5,34,5,3);
   gx.strokeStyle='#c4523d';gx.lineWidth=2;for(const sd of[-1,1]){gx.beginPath();gx.moveTo(sd*22,0);gx.lineTo(sd*27,sd*3);gx.stroke()}gx.restore();
   gx.fillStyle='#ffd166';const an=g.ph*.2;for(let k=0;k<3;k++)star5(x+Math.cos(an+k*2.1)*32,y+Math.sin(an+k*2.1)*20,4)};
- const snowman=(x,y)=>{const s=1.55*U,d=g.lost,has=i=>d<=i,mad=d>=3,a=g.anim;gx.save();gx.translate(x,y);
-  gx.rotate(g.smHit?Math.sin(g.smHit*.5)*.3:Math.sin(g.ph*.5)*.08);
-  if(has(2)||has(3)){gx.strokeStyle='#c99a6b';gx.lineWidth=4;gx.lineCap='round';const arm=Math.sin(g.ph*.8)*.5;for(const sd of[-1,1])if(has(sd<0?2:3)){gx.beginPath();gx.moveTo(sd*14*s,-2*s);gx.lineTo(sd*31*s,(-16+sd*arm*8)*s);gx.stroke()}}
-  gx.fillStyle='rgba(90,60,140,.14)';gx.beginPath();gx.ellipse(0,22*s,22*s,6*s,0,0,7);gx.fill();
-  gx.fillStyle='#fff';gx.strokeStyle='#e3dcf7';gx.lineWidth=2;gx.beginPath();gx.arc(0,8*s,17*s,0,7);gx.fill();gx.stroke();gx.beginPath();gx.arc(0,-15*s,12.5*s,0,7);gx.fill();gx.stroke();
-  if(has(5)){gx.fillStyle='#ff9cc8';for(const by of[4,12])gx.beginPath(),gx.arc(0,by*s,2*s,0,7),gx.fill()}
-  if(has(1)){gx.fillStyle='#ff8fc7';rr(-11*s,-5*s,22*s,5*s,2.5*s);rr(4*s,-3*s,5*s,12*s,2.5*s)}
-  const ey=-16*s;gx.fillStyle=mad?'rgba(255,90,120,.8)':'rgba(255,140,190,.7)';for(const sd of[-1,1]){gx.beginPath();gx.ellipse(sd*8*s,-11*s,2.8*s,1.6*s,0,0,7);gx.fill()}
-  gx.strokeStyle=gx.fillStyle='#3b2a4a';gx.lineWidth=2;gx.lineCap='round';
-  if(g.smHit||(a&&a.k==='win')){for(const sx of[-4.5,4.5]){gx.beginPath();gx.moveTo((sx-2.5)*s,ey-2.5*s);gx.lineTo((sx+2.5)*s,ey+2.5*s);gx.moveTo((sx+2.5)*s,ey-2.5*s);gx.lineTo((sx-2.5)*s,ey+2.5*s);gx.stroke()}}
-  else if(a){for(const sx of[-4.5,4.5]){gx.beginPath();gx.arc(sx*s,ey+1*s,2.4*s,Math.PI*1.1,Math.PI*1.9);gx.stroke()}}
-  else{for(const sx of[-4.5,4.5]){gx.beginPath();gx.ellipse(sx*s,ey,2.2*s,2.8*s,0,0,7);gx.fill()}gx.beginPath();gx.moveTo(-8*s,-22*s);gx.lineTo(-2.5*s,-20*s);gx.moveTo(8*s,-22*s);gx.lineTo(2.5*s,-20*s);gx.stroke()}
-  if(has(4)){gx.fillStyle='#ffa45c';gx.beginPath();gx.moveTo(-1.5*s,-13*s);gx.lineTo(1.5*s,-13*s);gx.lineTo(0,-5*s);gx.fill()}
-  gx.fillStyle='#3b2a4a';if(a&&a.k==='lose'){gx.beginPath();gx.arc(0,-8*s,3*s,0,Math.PI);gx.fill()}else{gx.beginPath();gx.ellipse(0,-7*s,3*s,1.8*s,0,0,7);gx.fill()}
-  if(has(0))beanie(0,-25*s,s,HATC[g.dressed%HATC.length]);
-  gx.restore()};
- const piece=f=>{gx.save();gx.translate(f.x,f.y);gx.rotate(f.r);
-  if(f.k==='hat')beanie(0,0,1.5,f.c);else if(f.k==='scarf'){gx.fillStyle='#ff8fc7';rr(-18,-4,36,8,4)}else if(f.k==='nose'){gx.fillStyle='#ffa45c';gx.beginPath();gx.moveTo(-4,-8);gx.lineTo(4,-8);gx.lineTo(0,10);gx.fill()}
+  const piece=f=>{gx.save();gx.translate(f.x,f.y);gx.rotate(f.r);
+  if(f.k==='star'){gx.fillStyle='#ffd166';star5(0,0,11*U)}else if(f.k==='hat')beanie(0,0,1.5,f.c);else if(f.k==='scarf'){gx.fillStyle='#ff8fc7';rr(-18,-4,36,8,4)}else if(f.k==='nose'){gx.fillStyle='#ffa45c';gx.beginPath();gx.moveTo(-4,-8);gx.lineTo(4,-8);gx.lineTo(0,10);gx.fill()}
   else if(f.k==='btn'){gx.fillStyle='#ff9cc8';gx.beginPath();gx.arc(-5,0,3.5,0,7);gx.arc(5,0,3.5,0,7);gx.fill()}else{gx.strokeStyle='#c99a6b';gx.lineWidth=5;gx.lineCap='round';gx.beginPath();gx.moveTo(-20,0);gx.lineTo(20,0);gx.moveTo(10,0);gx.lineTo(18,-8);gx.stroke()}
   gx.restore()};
  g.draw=t=>{
@@ -1275,6 +1254,9 @@ function startChase(secs){
    if(o.k==='rock')rock(o.x,y,o.r);
    else if(o.k==='tree'){gx.fillStyle='rgba(90,60,140,.15)';gx.beginPath();gx.ellipse(o.x,y+4,26,8,0,0,7);gx.fill();cuteTree(o.x,y+6,62*U)}
    else if(o.k==='pile'){gx.fillStyle='#fff';gx.strokeStyle='#d9d0f5';gx.lineWidth=2;gx.beginPath();gx.ellipse(o.x,y,o.r+4,o.r*.7,0,0,7);gx.fill();gx.stroke();gx.beginPath();gx.ellipse(o.x-6,y-6,o.r*.6,o.r*.45,0,0,7);gx.fill();gx.stroke()}
+   else if(o.k==='puddle'){gx.fillStyle='#b9cdea';gx.beginPath();gx.ellipse(o.x,y,o.r,o.r*.6,0,0,7);gx.fill();gx.strokeStyle='rgba(255,255,255,.8)';gx.lineWidth=2;const q=(g.ph*.1+o.wd)%1;gx.beginPath();gx.ellipse(o.x,y,o.r*q,o.r*.6*q,0,0,7);gx.stroke();gx.fillStyle='#d9e6f7';gx.beginPath();gx.ellipse(o.x-o.r*.3,y-o.r*.15,o.r*.3,o.r*.15,0,0,7);gx.fill()}
+   else if(o.k==='ice'){gx.fillStyle='#d6f1ff';gx.strokeStyle='#9fd6f5';gx.lineWidth=3;gx.beginPath();gx.ellipse(o.x,y,o.r,o.r*.55,0,0,7);gx.fill();gx.stroke();gx.strokeStyle='#fff';gx.beginPath();gx.moveTo(o.x-o.r*.5,y-o.r*.1);gx.lineTo(o.x-o.r*.1,y-o.r*.3);gx.moveTo(o.x+o.r*.1,y+o.r*.2);gx.lineTo(o.x+o.r*.5,y);gx.stroke();gx.fillStyle='#fff';star5(o.x+o.r*.55,y-o.r*.3,5*U*(1+.3*Math.sin(g.ph*.4)))}
+   else if(o.k==='gold'){gx.fillStyle='#ffb84d';star5(o.x,y,22*U);gx.fillStyle='#ffd166';star5(o.x,y,15*U);gx.fillStyle='#fff6d0';star5(o.x-4*U,y-4*U,5*U)}
    else if(o.k==='ball'){const u=o.t/o.F;gx.fillStyle='rgba(90,60,140,'+(.12+.25*u)+')';gx.beginPath();gx.ellipse(o.x,y,10+18*u,5+8*u,0,0,7);gx.fill();
     gx.strokeStyle='rgba(255,90,138,'+(.4+.4*Math.sin(g.ph))+')';gx.lineWidth=3;gx.beginPath();gx.ellipse(o.x,y,30,15,0,0,7);gx.stroke();
     const bx=o.x0+(o.x-o.x0)*u,by=o.y0+(y-o.y0)*u-Math.sin(u*Math.PI)*160;gx.fillStyle='#fff';gx.strokeStyle='#cfc4f2';gx.beginPath();gx.arc(bx,by,12,0,7);gx.fill();gx.stroke()}
@@ -1282,9 +1264,6 @@ function startChase(secs){
    else if(o.k==='bone'){gx.save();gx.translate(o.x,y);gx.scale(U,U);gx.rotate(.5);gx.fillStyle='#fff';gx.strokeStyle='#cfc4f2';gx.lineWidth=2;rr(-16,-5,32,10,5);for(const sx of[-16,16])for(const sy of[-5,5]){gx.beginPath();gx.arc(sx,sy,6,0,7);gx.fill()}gx.restore()}
    else if(o.k==='gift'){const c=PW[o.pw].c,bob=Math.sin(g.ph*.3)*4;gx.save();gx.translate(o.x,y);gx.scale(U,U);gx.translate(-o.x,-y);gx.fillStyle=c;rr(o.x-18,y-18+bob,36,32,6);gx.fillStyle='#fff';gx.fillRect(o.x-3,y-18+bob,6,32);gx.fillRect(o.x-18,y-5+bob,36,6);
     gx.beginPath();gx.ellipse(o.x-8,y-22+bob,8,5,.4,0,7);gx.ellipse(o.x+8,y-22+bob,8,5,-.4,0,7);gx.fill();gx.font='800 16px "Baloo 2",sans-serif';gx.textAlign='center';gx.fillStyle='#3b2a4a';gx.fillText(o.pw==='turbo'?'»':o.pw==='magnet'?'U':'◆',o.x,y+34+bob);gx.restore()}}
-  /* the snowman (an arrow at the bottom while it is out of sight) */
-  const smy=SY+g.gap;
-  if(smy<H+30)snowman(g.smx,smy);else{gx.fillStyle='#ff5a8a';gx.beginPath();gx.moveTo(g.smx,H-8);gx.lineTo(g.smx-14,H-30);gx.lineTo(g.smx+14,H-30);gx.fill()}
   /* the sled: harness lines, four dogs, the sled and its driver */
   const st=g.stun?Math.sin(g.stun*.6)*.25:0,a=g.anim;
   gx.strokeStyle='#8a6a4f';gx.lineWidth=2.5;gx.beginPath();gx.moveTo(g.sx,SY-22*U);gx.lineTo(g.lead,SY-100*U);gx.stroke();
