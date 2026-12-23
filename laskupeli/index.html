@@ -704,7 +704,7 @@ $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
 function secsLabels(){const M={Tower:'tower',Swarm:'swarm',Chase:'chase',Stars:'stars',Pin:'pinball',Bunny:'bunny'};for(const k in M){const b=bestOf(M[k]);$('#g'+k+'S').innerHTML=round.secs+' sekuntia'+(b?'<br>🏆 '+b:'')}}
 /* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
-const VER='16',BUILT='23.12. 11:47';
+const VER='17',BUILT='23.12. 14:01';
 $('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
 $('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
 $('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
@@ -772,7 +772,9 @@ for(const tr of TRACKS){Object.defineProperty(tr,'vol',{get:()=>tr.v*VOL(tr.k)})
 const AMB_GAMES=['tower','swarm','chase','bunny'];let ambTalk=0;
 const ambLevel=tr=>ambTalk>performance.now()?tr.duck:tr.vol;
 function ambLoad(tr){if(tr.buf||tr.loading)return tr.loading;const C=ac();if(!C)return null;
- tr.loading=fetch(tr.f+'.m4a').then(r=>{if(!r.ok)throw 0;return r}).catch(()=>fetch(tr.f+'.mp3')).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))).then(b=>{tr.buf=b;return b}).catch(()=>{tr.loading=null});return tr.loading}
+ const get=ext=>fetch(tr.f+ext).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no)));
+ /* some browsers can't decode AAC (.m4a): then the .mp3 copy is used */
+ tr.loading=get('.m4a').catch(()=>get('.mp3')).then(b=>{tr.buf=b;return b}).catch(()=>{tr.loading=null});return tr.loading}
 function ambStart(){const C=ac();if(!C)return;
  for(const tr of TRACKS){if(tr.src||!GM||!tr.games.includes(GM.mode)||tr.vol<=0)continue;const go=()=>{if(tr.src||!GM||!tr.games.includes(GM.mode)||tr.vol<=0)return;
    tr.gain=C.createGain();tr.gain.gain.setValueAtTime(0,C.currentTime);tr.gain.gain.linearRampToValueAtTime(ambLevel(tr),C.currentTime+1.5);{const rem=(ambTalk-performance.now())/1000;if(rem>0){const e=C.currentTime+Math.max(1.5,rem);tr.gain.gain.setValueAtTime(tr.duck,e);tr.gain.gain.linearRampToValueAtTime(tr.vol,e+.8)}}tr.gain.connect(C.destination);
@@ -787,7 +789,7 @@ function menuStart(){const C=AC;if(!C||C.state!=='running'&&C.state!=='suspended
  if(MENU.buf)go();else{const L=ambLoad(MENU);if(L)L.then(()=>MENU.buf&&go())}}
 function menuStop(){if(!MENU.src)return;const C=AC,s=MENU.src,g=MENU.gain;MENU.src=MENU.gain=null;try{g.gain.cancelScheduledValues(C.currentTime);g.gain.setValueAtTime(g.gain.value,C.currentTime);g.gain.linearRampToValueAtTime(0,C.currentTime+.8);s.stop(C.currentTime+.85)}catch(e){}}
 function menuVol(){if(!MENU.src)return menuStart();if(MENU.vol<=0)return menuStop();const C=AC,g=MENU.gain.gain;g.cancelScheduledValues(C.currentTime);g.setValueAtTime(g.value,C.currentTime);g.linearRampToValueAtTime(ambLevel(MENU),C.currentTime+.15)}
-for(const ev of['touchend','click'])document.addEventListener(ev,()=>{ac();menuStart();warmSpeech()},true);
+for(const ev of['touchend','pointerup','click'])document.addEventListener(ev,()=>{ac();menuStart();warmSpeech()},true);
 document.addEventListener('keydown',()=>{ac();menuStart()},true);
 document.addEventListener('pointerdown',e=>{ac();menuStart();if(e.target.closest&&e.target.closest('button'))snd('tap',{max:2})},true);
 function ambDuck(sec){ambTalk=performance.now()+sec*1000;const C=ac();if(!C)return;const n=C.currentTime;
