@@ -653,7 +653,7 @@ $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
 function secsLabels(){const M={Tower:'tower',Swarm:'swarm',Chase:'chase',Stars:'stars',Pin:'pinball',Bunny:'bunny'};for(const k in M){const b=bestOf(M[k]);$('#g'+k+'S').innerHTML=round.secs+' sekuntia'+(b?'<br>🏆 '+b:'')}}
 /* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
-const VER='12',BUILT='23.12. 09:20';
+const VER='13',BUILT='23.12. 09:47';
 $('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
 $('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
 $('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
@@ -925,67 +925,121 @@ function startTower(secs){
 const HEART='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#ff5a6a"/></svg>';
 const HEART0='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="rgba(255,255,255,.2)"/></svg>';
 function startSwarm(secs){
- $('#gtip').textContent='Pidä sormea ruudulla – lumipalloja riittää loputtomiin! Ammu kultainen lumiukko, niin saat kolmoistykin.';
- const FX=W<700?105:150,TOP=Math.round(H*.42),BOT=H-25,PX=FX-34,PY=Math.round(TOP+(BOT-TOP)*.45),SF=Math.max(.45,(W-FX)/850);
- const g=GM={mode:'swarm',run:true,acc:0,parts:[],floats:[],score:0,hearts:5,t:0,dur:secs*60,men:[],balls:[],firing:false,aim:{x:W*.6,y:PY},ang:0,cool:0,spawn:40,kick:0,shake:0,multi:0,combo:0,lastK:-99};
+ $('#gtip').textContent='Pidä sormea ruudulla: tykki kääntyy sormen suuntaan ja ampuu. Lumiukkoja tulee joka puolelta!';
+ /* a round snow fort in the middle of the screen; snowmen walk in from every side and the cannon turns all the way round */
+ const T0=-OY/SC,CX=(Math.max(0,L0())+Math.min(W,R0()))/2,CY=(Math.max(T0,0)+60+H)/2,FR=66;
+ const far=()=>{let d=0;for(const [x,y] of [[L0(),T0],[R0(),T0],[L0(),H],[R0(),H]])d=Math.max(d,Math.hypot(x-CX,y-CY));return d+50};
+ /* snowmen start just out of sight along their line in */
+ const edge=a=>{const c=Math.cos(a),s=Math.sin(a),kx=c>0?(Math.min(R0(),W+OX/SC)-CX)/c:c<0?(Math.max(L0(),-OX/SC)-CX)/c:1e9,ky=s>0?(H-CY)/s:s<0?(T0-CY)/s:1e9;return Math.min(Math.abs(kx),Math.abs(ky))+45};
+ const g=GM={mode:'swarm',run:true,acc:0,parts:[],floats:[],score:0,hearts:5,t:0,dur:secs*60,men:[],balls:[],gifts:[],firing:false,aim:{x:CX+100,y:CY},ang:0,cool:0,spawn:50,kick:0,shake:0,
+  pw:null,pwT:0,combo:0,lastK:-99,packT:600,giftT:420,boss:false,freeze:0,CX,CY};
  $('#score').textContent='★ 0';
  const hud=()=>{$('#balls').innerHTML=Array.from({length:5},(_,i)=>`<i class="h">${i<g.hearts?HEART:HEART0}</i>`).join('')+'<span class="tbar"><i id="tfill"></i></span><b class="bn" id="tsec"></b>'};hud();
  const HATS=['#7fd1bd','#ff8fc7','#8fc1ff','#b39cff'];
- const spawn=()=>{const p=g.t/g.dur,r=Math.random();let k='n';if(p>.25&&r<.22)k='f';else if(p>.4&&r>.86)k='b';
-  /* special snowmen: golden ones give the triple cannon, heart carriers give back a heart */
-  if(p>.08&&!g.men.some(m=>m.k==='g')&&Math.random()<.1)k='g';else if(g.hearts<5&&!g.men.some(m=>m.k==='h')&&Math.random()<.06)k='h';
-  const y=TOP+40+Math.random()*(BOT-TOP-40),s=.75+.45*(y-TOP)/(BOT-TOP);
-  const base={n:[.75,1.15,1],f:[1.7,2.2,1],b:[.5,.65,3],g:[.9,1.1,2],h:[.8,1,1]}[k];
-  g.men.push({x:W+40,y,s:s*(k==='b'?1.35:k==='f'?.85:1),v:(base[0]+Math.random()*(base[1]-base[0])+p*.35)*SF,hp:base[2],max:base[2],k,hat:k==='g'?'#ffd166':k==='b'?'#ff8fc7':k==='f'?null:HATS[rnd(0,3)],scarf:k==='f'?'#ffd166':null,ph:Math.random()*6,hit:0})};
+ const PW={tri:{n:'Kolmoistykki!',c:'#ffb84d',T:480},big:{n:'Jättipallot!',c:'#8fc1ff',T:420},ice:{n:'Jäätyminen!',c:'#7fd1bd',T:240}};
+ /* every snowman is given a travel time, so a walk from a far corner takes as long as one from the near edge */
+ const add=(k,a,o={})=>{const p=Math.min(1,g.t/g.dur),d=o.d||edge(a),x=CX+Math.cos(a)*d,y=CY+Math.sin(a)*d;
+  const base={n:[420,520,1,.95],f:[250,300,1,.75],b:[620,720,3,1.3],g:[460,520,2,1],h:[440,500,1,.95],k:[1100,1100,14,2.3]}[k];
+  const T=(base[0]+Math.random()*(base[1]-base[0]))*(o.fast||1)*(1-p*.4);
+  g.men.push({k,x,y,s:base[3]*(SC<.85?1.2:1),v:(d-FR)/T,hp:base[2],max:base[2],hat:k==='g'?'#ffd166':k==='b'?'#ff8fc7':k==='f'||k==='k'?null:HATS[rnd(0,3)],scarf:k==='f'?'#ffd166':k==='k'?'#ff6f9a':null,ph:Math.random()*6,hit:0,wob:Math.random()*6})};
+ const spawn=()=>{const p=g.t/g.dur,r=Math.random(),a=Math.random()*Math.PI*2;let k='n';
+  if(p>.15&&r<.25)k='f';else if(p>.3&&r>.85)k='b';
+  if(p>.08&&!g.men.some(m=>m.k==='g')&&!g.pw&&Math.random()<.08)k='g';else if(g.hearts<5&&!g.men.some(m=>m.k==='h')&&Math.random()<.06)k='h';
+  add(k,a)};
+ const wrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
  g.down=p=>{g.firing=true;g.aim=p;g.cool=0};g.move=p=>{if(g.firing)g.aim=p};g.up=()=>{g.firing=false};
- g.hint=()=>{if(g.t>g.dur)return null;let m=null;for(const q of g.men)if(q.x<W-20&&(!m||q.x<m.x))m=q;return m?{k:'hold',x:m.x,y:m.y-26*m.s}:{k:'hold',x:W*.65,y:PY}};
+ const nearest=()=>{let m=null,bd=1e9;for(const q of g.men){const d=Math.hypot(q.x-CX,q.y-CY);if(d<bd){bd=d;m=q}}return m};
+ g.hint=()=>{if(g.t>g.dur)return null;const m=nearest();const a=m?Math.atan2(m.y-CY,m.x-CX):0;return {k:'hold',x:CX+Math.cos(a)*150,y:CY+Math.sin(a)*150}};
+ const power=k=>{g.pwN=(g.pwN||0)+1;g.pw=k;g.pwT=PW[k].T;if(k==='ice')g.freeze=PW.ice.T;sfx.level();g.floats.push({x:CX,y:CY-FR-60,l:1.8,t:PW[k].n});say(PW[k].n.replace('!',''))};
+ const kill=(m,bx,by)=>{g.combo=g.t-g.lastK<50?g.combo+1:1;g.lastK=g.t;const pts={g:3,k:10}[m.k]||1;const bonus=g.combo>=5?1:0;
+  g.score+=pts+bonus;S.hits++;$('#score').textContent='★ '+g.score;sfx.pop();puff(m.x,m.y,m.k==='k'?40:18,m.k==='g'?'#ffd166':'#fff',m.k==='k'?10:7);
+  for(let i=0;i<5;i++)g.parts.push({x:m.x,y:m.y,vx:(Math.random()-.5)*8,vy:-Math.random()*7,r:rnd(3,5),l:1,c:m.hat||'#ff8fc7'});
+  const fx=Math.max(L0()+90,Math.min(R0()-110,m.x)),fy=Math.max(T0+150,m.y);g.floats.push({x:fx,y:fy-40,l:1,t:'+'+(pts+bonus)});if(g.combo>=3)g.floats.push({x:fx,y:fy-78,l:1.1,t:'Sarja x'+g.combo+'!'});
+  if(g.combo===10||g.combo===20){sfx.level();say(g.combo===10?'Kymmenen sarja!':'Huikea sarja!')}
+  g.shake=Math.max(g.shake,m.k==='k'?18:m.k==='b'?6:2);
+  if(m.k==='g')power(['tri','big','ice'][rnd(0,2)]);
+  if(m.k==='h'&&g.hearts<5){g.hearts++;hud();sfx.star(5);g.floats.push({x:m.x,y:m.y-80,l:1.4,t:'+1 sydän!'})}
+  /* big snowmen pop into two little fast ones, the king into four */
+  if(m.k==='b'||m.k==='k'){const d=Math.hypot(m.x-CX,m.y-CY),a=Math.atan2(m.y-CY,m.x-CX),n=m.k==='k'?4:2;for(let i=0;i<n;i++){add('f',a+(i-(n-1)/2)*.35,{d:Math.max(FR+60,d),fast:.6})}}
+  if(m.k==='k'){g.kingDown=1;sfx.level();g.floats.push({x:CX,y:CY-FR-90,l:2,t:'Kaadoit Lumikuninkaan!'});say('Kaadoit lumikuninkaan!')}};
  g.step=()=>{
   g.t++;const p=Math.min(1,g.t/g.dur);
-  if(g.t<=g.dur){if(--g.spawn<=0){spawn();if(p>.5&&Math.random()<.3)spawn();g.spawn=Math.max(16,Math.round(62-46*p+Math.random()*16))}}
-  /* aim assist: the cannon locks onto the snowman nearest the finger's direction and leads its walk */
-  {const want=Math.atan2(g.aim.y-PY,g.aim.x-PX);let best=null,bd=.38;
-   for(const m of g.men){const cy=m.y-26*m.s,dist=Math.hypot(m.x-PX,cy-PY),tt=dist/15,a=Math.atan2(cy-PY,m.x-m.v*tt-PX),d=Math.abs(a-want);if(d<bd&&m.x<W+10){bd=d;best=a}}
-   g.ang=Math.max(-1.25,Math.min(1.25,best??want))}
-  if(g.cool>0)g.cool--;
-  if(g.multi)g.multi--;
-  if(g.firing&&g.cool<=0&&g.t<=g.dur){g.cool=7;const sp=15;for(const da of g.multi?[-.13,0,.13]:[0]){const a=g.ang+da;g.balls.push({x:PX+Math.cos(a)*52,y:PY+Math.sin(a)*52,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}sfx.shot();g.kick=1;$('#gtip').style.opacity=0}
+  if(g.t<=g.dur){
+   if(--g.spawn<=0){spawn();if(p>.6&&Math.random()<.25)spawn();g.spawn=Math.max(20,Math.round(62-40*p+Math.random()*14))}
+   /* now and then a pack comes from one direction */
+   if(--g.packT<=0){const a=Math.random()*Math.PI*2,n=3+Math.round(p*2);for(let i=0;i<n;i++)add(i%3===2&&p>.4?'b':'n',a+(i-(n-1)/2)*.16,{d:edge(a+(i-(n-1)/2)*.16)+(i%2)*60});g.packT=Math.round(560-200*p);g.floats.push({x:CX,y:CY-FR-60,l:1.4,t:'Parvi tulee!'});sfx.growl();g.packDir=a;g.packShow=120}
+   /* gift balloons drift past: shoot one for a power-up */
+   if(--g.giftT<=0){const sd=Math.random()<.5?-1:1,y=CY+(Math.random()-.5)*Math.min(H*.6,500);g.gifts.push({x:sd<0?R0()+40:L0()-40,y,vx:sd*-1.6,ph:0});g.giftT=rnd(600,780)}
+   /* the snow king arrives for the last stretch */
+   if(!g.boss&&g.dur-g.t<=20*60){g.boss=true;add('k',Math.random()*Math.PI*2);g.floats.push({x:CX,y:CY-FR-60,l:2,t:'Lumikuningas tulee!'});sfx.growl();say('Lumikuningas tulee!')}}
+  if(g.packShow)g.packShow--;
+  /* time is up: the snowmen still on the field melt away */
+  if(g.t===g.dur+1){for(const m of g.men){puff(m.x,m.y,10,'#fff',5);m.hp=0}g.floats.push({x:CX,y:CY-FR-60,l:1.6,t:'Aika loppui!'})}
+  /* aim: the cannon turns to the finger and helps a little towards the snowman nearest that direction */
+  {const want=Math.atan2(g.aim.y-CY,g.aim.x-CX);let best=null,bd=.36;
+   for(const m of g.men){const d=Math.hypot(m.x-CX,m.y-CY),tt=d/15,lx=m.x-(m.x-CX)/d*m.v*tt*(g.freeze?0:1),ly=m.y-(m.y-CY)/d*m.v*tt*(g.freeze?0:1),a=Math.atan2(ly-CY,lx-CX),dd=Math.abs(wrap(a-want));if(dd<bd){bd=dd;best=a}}
+   const tgt=best??want;g.ang=wrap(g.ang+wrap(tgt-g.ang)*.5)}
+  if(g.cool>0)g.cool--;if(g.pwT&&--g.pwT===0)g.pw=null;if(g.freeze)g.freeze--;
+  if(g.firing&&g.cool<=0&&g.t<=g.dur){g.cool=g.pw==='big'?10:7;const sp=14,big=g.pw==='big';for(const da of g.pw==='tri'?[-.16,0,.16]:[0]){const a=g.ang+da;g.balls.push({x:CX+Math.cos(a)*58,y:CY+Math.sin(a)*58,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:big?17:7,big,hits:[]})}
+   sfx.shot();g.kick=1;$('#gtip').style.opacity=0}
   for(const b of g.balls){b.x+=b.vx;b.y+=b.vy;
-   for(const m of g.men){if(m.hp<=0)continue;const cy=m.y-26*m.s;if(Math.abs(b.x-m.x)<22*m.s+9&&Math.abs(b.y-cy)<38*m.s+9){b.dead=true;m.hp--;m.hit=8;m.x+=6;puff(b.x,b.y,5,'#fff',4);
-     if(m.hp<=0){g.combo=g.t-g.lastK<45?g.combo+1:1;g.lastK=g.t;const pts=(m.k==='g'?3:1)+(g.combo>=3?1:0);
-      g.score+=pts;S.hits++;$('#score').textContent='★ '+g.score;sfx.pop();puff(m.x,cy,16,m.k==='g'?'#ffd166':'#fff',7);g.floats.push({x:m.x,y:cy-40,l:1,t:'+'+pts});
-      if(g.combo>=3)g.floats.push({x:m.x,y:cy-80,l:1.1,t:'Sarja x'+g.combo+'!'});
-      if(m.k==='g'){g.multi=420;sfx.level();g.floats.push({x:W*.5,y:TOP-40,l:1.8,t:'Kolmoistykki!'})}
-      if(m.k==='h'&&g.hearts<5){g.hearts++;hud();sfx.star(5);g.floats.push({x:m.x,y:cy-80,l:1.4,t:'+1 sydän!'})}}else sfx.splat();break}}
-   if(b.x>W+30||b.y<-30||b.y>H+30)b.dead=true}
+   for(const gf of g.gifts)if(!gf.open&&Math.hypot(b.x-gf.x,b.y-gf.y)<b.r+26){gf.open=true;b.dead=!b.big;puff(gf.x,gf.y,16,'#ffd166',6);power(['tri','big','ice'][rnd(0,2)])}
+   for(const m of g.men){if(m.hp<=0||b.hits.includes(m))continue;if(Math.hypot(b.x-m.x,b.y-m.y)<24*m.s+b.r){m.hp-=b.big?2:1;m.hit=8;const d=Math.hypot(m.x-CX,m.y-CY);if(m.k!=='k'){m.x+=(m.x-CX)/d*8;m.y+=(m.y-CY)/d*8}puff(b.x,b.y,5,'#fff',4);
+     if(b.big)b.hits.push(m);else b.dead=true;if(m.hp<=0)kill(m,b.x,b.y);else sfx.splat();if(!b.big)break}}
+   if(b.x<L0()-40||b.x>R0()+40||b.y<T0-40||b.y>H+40)b.dead=true}
   g.balls=g.balls.filter(b=>!b.dead);
-  for(const m of g.men){if(m.hp<=0)continue;m.x-=m.v;m.ph+=.15*m.v;if(m.hit)m.hit--;
-   if(m.x<FX+20){m.hp=0;g.hearts--;if(!g.firing)g.wrongT=performance.now()+3500;hud();sfx.ouch();g.shake=10;puff(m.x,m.y-20,12,'#fff',6)}}
+  for(const gf of g.gifts){gf.x+=gf.vx;gf.ph+=.05;gf.y+=Math.sin(gf.ph)*.6;if(gf.open)gf.l=(gf.l||1)-.05}
+  g.gifts=g.gifts.filter(gf=>!(gf.open&&gf.l<=0)&&gf.x>L0()-80&&gf.x<R0()+80);
+  for(const m of g.men){if(m.hp<=0)continue;if(m.hit)m.hit--;if(g.freeze)continue;const d=Math.hypot(m.x-CX,m.y-CY);
+   m.x-=(m.x-CX)/d*m.v;m.y-=(m.y-CY)/d*m.v;m.ph+=.15*Math.max(.6,m.v);
+   if(d<FR+20*m.s){m.hp=0;g.lostAt=(g.lostAt||[]).concat(Math.round(g.t/60)+m.k);const lose=m.k==='k'?2:1;g.hearts=Math.max(0,g.hearts-lose);if(!g.firing)g.wrongT=performance.now()+3500;hud();sfx.ouch();g.shake=12;puff(m.x,m.y,14,'#fff',6);g.combo=0}}
   g.men=g.men.filter(m=>m.hp>0);
-  tickFx(g);if(g.kick)g.kick=Math.max(0,g.kick-.15);if(g.shake)g.shake--;
+  tickFx(g);if(g.kick)g.kick=Math.max(0,g.kick-.15);if(g.shake)g.shake=Math.max(0,g.shake-1);
   const tf=$('#tfill');if(tf)tf.style.width=(100-p*100)+'%';const ts=$('#tsec');if(ts){const sec=Math.max(0,Math.ceil((g.dur-g.t)/60))+' s';if(ts.textContent!==sec)ts.textContent=sec}
-  if(g.hearts<=0)gameOver('Lumiukot pääsivät linnaan!',`Torjuit ${g.score} lumiukkoa. Kokeile uudestaan!`);
-  else if(g.t>g.dur&&!g.men.length)gameOver(g.score>=25?'Mahtava puolustus!':'Hienoa!',`Torjuit ${g.score} lumiukkoa.`);
+  if(g.hearts<=0)gameOver('Lumiukot pääsivät linnaan!',`Kaadoit ${g.score} tähden verran lumiukkoja. Kokeile uudestaan!`);
+  else if(g.t>g.dur+70)gameOver(g.score>=60?'Mahtava puolustus!':'Hienoa!',`Sait ${g.score} tähteä.`);
  };
+ /* fixed decoration around the field */
+ const deco=[];{let sd=7;const rn=()=>(sd=(sd*9301+49297)%233280)/233280;for(let i=0;i<22;i++){const a=rn()*Math.PI*2,d=FR+150+rn()*500;const x=CX+Math.cos(a)*d,y=CY+Math.sin(a)*d;deco.push({x,y,k:rn()<.6?'t':'i',h:34+rn()*24})}}
  g.draw=t=>{
-  worldBg(t);
-  hills(TOP-10,22,'#d8cfff');for(const f of[.26,.34,.56,.72,.9,-.03])cuteTree(f*W,TOP+4,f*100%3?40:56);
-  gx.fillStyle='#f7f4ff';gx.fillRect(L0(),TOP,R0()-L0(),H-TOP+OY/SC+10);
-  gx.fillStyle='rgba(160,195,235,.35)';for(let i=0;i<6;i++){gx.beginPath();gx.ellipse(FX+80+i*(W-FX)/6,TOP+60+(i%3)*(BOT-TOP)/3.5,60,8,0,0,7);gx.fill()}
-  if(g.shake)gx.translate((Math.random()-.5)*g.shake,0);
-  const list=[...g.men].sort((a,b)=>a.y-b.y);
-  for(const m of list){gx.save();gx.translate(m.x,m.y-26*m.s-Math.abs(Math.sin(m.ph))*4);gx.rotate(Math.sin(m.ph)*.08);if(m.hit)gx.globalAlpha=.6;snowmanArt(m.hat,false,m.s,m.scarf);gx.globalAlpha=1;
+  worldBg(t);const sh=g.shake;gx.save();if(sh)gx.translate((Math.random()-.5)*sh,(Math.random()-.5)*sh);
+  {const rg=gx.createRadialGradient(CX,CY,FR,CX,CY,far());rg.addColorStop(0,'#fbf9ff');rg.addColorStop(.55,'#efe9ff');rg.addColorStop(1,'#ffe0ef');gx.fillStyle=rg;gx.fillRect(L0()-20,T0-20,R0()-L0()+40,H-T0+60)}
+  gx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<40;i++){const x=L0()+((i*137)%Math.max(1,R0()-L0())),y=T0+((i*251)%Math.max(1,H-T0));star5(x,y,2+i%3)}
+  gx.fillStyle='rgba(160,195,235,.28)';for(const d of deco)if(d.k==='i'){gx.beginPath();gx.ellipse(d.x,d.y,d.h*1.4,d.h*.3,0,0,7);gx.fill()}
+  gx.strokeStyle='rgba(179,156,255,.18)';gx.lineWidth=3;gx.setLineDash([6,14]);for(const r of[FR+110,FR+240]){gx.beginPath();gx.arc(CX,CY,r,0,7);gx.stroke()}gx.setLineDash([]);
+  if(g.freeze){gx.fillStyle=`rgba(127,209,189,${.12+.06*Math.sin(t/120)})`;gx.fillRect(L0()-20,T0-20,R0()-L0()+40,H-T0+60)}
+  const items=[...deco.filter(d=>d.k==='t').map(d=>({y:d.y,f:()=>cuteTree(d.x,d.y+d.h*.4,d.h)})),...g.men.map(m=>({y:m.y,f:()=>{
+   gx.save();gx.translate(m.x,m.y-(g.freeze?0:Math.abs(Math.sin(m.ph))*4));gx.rotate(g.freeze?0:Math.sin(m.ph)*.08);if(m.hit)gx.globalAlpha=.6;
+   const mood=m.k==='k'?'grumpy':m.k==='f'?'happy':null;snowmanArt(m.hat,false,m.s,m.scarf,mood);gx.globalAlpha=1;
+   if(m.k==='k'){gx.fillStyle='#ffd166';gx.beginPath();const s=m.s;gx.moveTo(-12*s,-24*s);gx.lineTo(-12*s,-36*s);gx.lineTo(-6*s,-29*s);gx.lineTo(0,-38*s);gx.lineTo(6*s,-29*s);gx.lineTo(12*s,-36*s);gx.lineTo(12*s,-24*s);gx.closePath();gx.fill();gx.fillStyle='#ff6f9a';gx.beginPath();gx.arc(0,-31*s,2.5*s,0,7);gx.fill()}
    if(m.k==='g'){gx.fillStyle='#ffd166';for(let k=0;k<3;k++){const an=t/350+k*2.1;star5(Math.cos(an)*28*m.s,-10*m.s+Math.sin(an)*14*m.s,5)}}
-   if(m.k==='h'){gx.save();gx.translate(0,-62*m.s);gx.scale(1.3,1.3);gx.fillStyle='#ff5a6a';gx.beginPath();gx.moveTo(0,8);gx.bezierCurveTo(-12,-2,-8,-12,0,-6);gx.bezierCurveTo(8,-12,12,-2,0,8);gx.fill();gx.restore()}
-   if(m.max>1){for(let i=0;i<m.max;i++){gx.fillStyle=i<m.hp?'#ff5a6a':'rgba(0,0,0,.2)';gx.beginPath();gx.arc((i-1)*10,-48*m.s,4,0,7);gx.fill()}}gx.restore()}
-  gx.fillStyle='#fff';for(const b of g.balls){gx.beginPath();gx.arc(b.x,b.y,7,0,7);gx.fill()}
-  /* snow fort: a wall along the left edge of the field, cannon on a platform */
-  const fy=TOP-30,fb=H+OY/SC;gx.fillStyle='#e2d9fb';rr(L0(),fy,FX-L0()+6,fb-fy,0);
-  for(let r=0;(fy+8+r*36)<fb;r++)for(let x=FX-34-(r%2)*19;x>L0()-40;x-=38){gx.fillStyle=(r+Math.round(x/38))%2?'#fbf9ff':'#efe9ff';rr(x,fy+8+r*36,36,34,6)}
-  gx.fillStyle='#f7f4ff';rr(PX-44,PY-22,88,56,12);
-  const fl=Math.max(L0()+30,FX-120);gx.strokeStyle='#d7955a';gx.lineWidth=4;gx.beginPath();gx.moveTo(fl,fy);gx.lineTo(fl,fy-64);gx.stroke();gx.fillStyle='#ffa45c';gx.beginPath();gx.moveTo(fl+2,fy-64);gx.lineTo(fl+40,fy-54);gx.lineTo(fl+2,fy-44);gx.fill();
-  gx.save();gx.translate(PX,PY);gx.rotate(g.ang);gx.translate(-g.kick*6,0);gx.fillStyle=g.multi?'#ffb84d':'#8a7be0';rr(-12,-14,64,28,10);gx.fillStyle='#6b5cc4';rr(46,-17,14,34,6);gx.fillStyle='#ffd166';gx.fillRect(2,-14,8,28);gx.restore();
-  gx.fillStyle='#f08cb8';gx.beginPath();gx.arc(PX-8,PY+10,18,0,7);gx.fill();face(PX-8,PY+10,3,g.firing);
-  aimLine(PX,PY,g.ang,g.firing);
+   if(m.k==='h'){gx.save();gx.translate(0,-48*m.s);gx.scale(1.3,1.3);gx.fillStyle='#ff5a6a';gx.beginPath();gx.moveTo(0,8);gx.bezierCurveTo(-12,-2,-8,-12,0,-6);gx.bezierCurveTo(8,-12,12,-2,0,8);gx.fill();gx.restore()}
+   if(g.freeze){gx.fillStyle='rgba(143,193,255,.35)';gx.beginPath();gx.arc(0,0,30*m.s,0,7);gx.fill()}
+   if(m.max>1){const w=Math.min(60,m.max*9)*m.s/ (m.k==='k'?1.4:1);gx.fillStyle='rgba(0,0,0,.18)';rr(-w/2,-46*m.s,w,6,3);gx.fillStyle='#ff5a6a';rr(-w/2,-46*m.s,w*m.hp/m.max,6,3)}
+   gx.restore()}}))].sort((a,b)=>a.y-b.y);
+  for(const it of items)it.f();
+  /* gift balloons */
+  for(const gf of g.gifts){gx.save();gx.globalAlpha=gf.open?Math.max(0,gf.l):1;gx.translate(gf.x,gf.y);gx.strokeStyle='#b39cff';gx.lineWidth=2;gx.beginPath();gx.moveTo(0,-14);gx.quadraticCurveTo(6,-30,0,-44);gx.stroke();
+   gx.fillStyle='#ff8fc7';gx.beginPath();gx.ellipse(0,-58,14,17,0,0,7);gx.fill();gx.fillStyle='rgba(255,255,255,.6)';gx.beginPath();gx.ellipse(-5,-63,4,6,-.4,0,7);gx.fill();
+   gx.fillStyle='#8fc1ff';rr(-16,-14,32,28,6);gx.fillStyle='#ffd166';gx.fillRect(-3,-14,6,28);gx.fillRect(-16,-2,32,5);face(0,6,2,false,true);gx.restore()}
+  gx.fillStyle='#fff';for(const b of g.balls){gx.beginPath();gx.arc(b.x,b.y,b.r,0,7);gx.fill();if(b.big){gx.strokeStyle='#8fc1ff';gx.lineWidth=3;gx.stroke()}}
+  /* the round fort */
+  gx.fillStyle='rgba(90,60,140,.12)';gx.beginPath();gx.ellipse(CX,CY+FR*.55,FR+16,FR*.5,0,0,7);gx.fill();
+  gx.fillStyle='#e2d9fb';gx.beginPath();gx.arc(CX,CY,FR+10,0,7);gx.fill();
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;gx.fillStyle=i%2?'#fbf9ff':'#efe9ff';gx.save();gx.translate(CX+Math.cos(a)*(FR+2),CY+Math.sin(a)*(FR+2));gx.rotate(a);rr(-9,-15,18,30,6);gx.restore()}
+  gx.fillStyle='#f7f4ff';gx.beginPath();gx.arc(CX,CY,FR-12,0,7);gx.fill();
+  if(g.pw){gx.strokeStyle=PW[g.pw].c;gx.lineWidth=7;gx.lineCap='round';gx.beginPath();gx.arc(CX,CY,FR+20,-Math.PI/2,-Math.PI/2+Math.PI*2*g.pwT/PW[g.pw].T);gx.stroke()}
+  gx.save();gx.translate(CX,CY);gx.rotate(g.ang);gx.translate(-g.kick*6,0);gx.fillStyle=g.pw?PW[g.pw].c:'#8a7be0';rr(-6,-14,58,28,10);gx.fillStyle='#6b5cc4';rr(44,-17,14,34,6);gx.fillStyle='#ffd166';gx.fillRect(8,-14,8,28);
+   if(g.kick>.6){gx.fillStyle='rgba(255,255,255,.9)';gx.beginPath();gx.arc(64,0,9*g.kick,0,7);gx.fill()}gx.restore();
+  gx.fillStyle='#f08cb8';gx.beginPath();gx.arc(CX,CY,18,0,7);gx.fill();face(CX,CY+1,3,g.firing);
+  aimLine(CX,CY,g.ang,g.firing);
+  /* arrows at the screen edge show snowmen that are still out of sight */
+  const vx0=Math.max(L0(),-OX/SC)+16,vx1=Math.min(R0(),W+OX/SC)-16,vy0=Math.max(T0,0)+70,vy1=H-16;
+  for(const m of g.men){if(m.x>vx0&&m.x<vx1&&m.y>vy0&&m.y<vy1)continue;const a=Math.atan2(m.y-CY,m.x-CX),c=Math.cos(a),s=Math.sin(a);
+   const kx=c>0?(vx1-CX)/c:(vx0-CX)/c,ky=s>0?(vy1-CY)/s:(vy0-CY)/s,k=Math.min(Math.abs(kx),Math.abs(ky));const ax=CX+c*k,ay=CY+s*k;
+   gx.save();gx.translate(ax,ay);gx.rotate(a);gx.fillStyle=m.k==='k'?'#ff6f9a':m.k==='g'?'#ffd166':'rgba(107,79,153,.55)';gx.beginPath();gx.moveTo(0,0);gx.lineTo(-16,-10);gx.lineTo(-16,10);gx.closePath();gx.fill();gx.restore()}
+  if(g.packShow&&g.packDir!=null){const a=g.packDir;gx.globalAlpha=Math.min(1,g.packShow/40);gx.fillStyle='#ff8fc7';for(let i=0;i<3;i++){const d=FR+40+i*22+(t/8)%22;gx.save();gx.translate(CX+Math.cos(a)*d,CY+Math.sin(a)*d);gx.rotate(a);gx.beginPath();gx.moveTo(8,0);gx.lineTo(-6,-9);gx.lineTo(-6,9);gx.fill();gx.restore()}gx.globalAlpha=1}
+  gx.restore();
   drawFx(g);
  };
 }
