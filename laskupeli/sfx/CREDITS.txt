@@ -1,0 +1,22 @@
+Laskupeli sound effects. All CC0 (public domain) from Freesound; trimmed and volume-matched.
+
+tap.mp3: Button tap - "UI Button Click" by benzix2, https://freesound.org/people/benzix2/sounds/467951/
+win.mp3: Game finished - "WinFretless.wav" by Fupicat, https://freesound.org/people/Fupicat/sounds/521644/
+record.mp3: New high score - "Treasure Chest Reveal" by Qvantor, https://freesound.org/people/Qvantor/sounds/878615/
+lose.mp3: Game lost - "wah wah sad trombone.wav" by kirbydx, https://freesound.org/people/kirbydx/sounds/175409/
+ouch.mp3: Got hit - "Bonk Sound effect" by thecoolcookie17, https://freesound.org/people/thecoolcookie17/sounds/573047/
+pop.mp3: Target popped - "Pop 1.ogg" by FourthWoods, https://freesound.org/people/FourthWoods/sounds/439184/
+shot.mp3: Snowball thrown - "Whoosh" by qubodup, https://freesound.org/people/qubodup/sounds/60013/
+splat.mp3: Snowball hits - "sfx_snowball_hit-02.wav" by bajko, https://freesound.org/people/bajko/sounds/378059/
+power.mp3: Power-up collected - "Spacey 1up/Power up" by GameAudio, https://freesound.org/people/GameAudio/sounds/220173/
+horn.mp3: Car horn on a win - "Horn 1 (Too-doo Clown).mp3" by FunWithSound, https://freesound.org/people/FunWithSound/sounds/608085/
+boom.mp3: Cannon fires - "cannon_boom7.wav" by ReadeOnly, https://freesound.org/people/ReadeOnly/sounds/186951/
+thud.mp3: Tower blocks tumble - "wood block" by thomasjaunism, https://freesound.org/people/thomasjaunism/sounds/218461/
+jump.mp3: Bunny hop - "Game Jump Sound - Boing (1 of 2)" by el_boss, https://freesound.org/people/el_boss/sounds/751698/
+carrot.mp3: Carrot eaten - "carrotnom.wav" by j1987, https://freesound.org/people/j1987/sounds/106392/
+bump.mp3: Bunny bumps into something - "Squeaky Toy #1" by Breviceps, https://freesound.org/people/Breviceps/sounds/468443/
+bumper.mp3: Ball hits a bumper - "slickchick_pops.wav" by relwin, https://freesound.org/people/relwin/sounds/172275/
+flipper.mp3: Flipper moves - "pinball-flipper hits.wav" by schafferdavid, https://freesound.org/people/schafferdavid/sounds/450270/
+plunger.mp3: Ball launched - "pinball-ball being launched by plunger.wav" by schafferdavid, https://freesound.org/people/schafferdavid/sounds/450267/
+chime.mp3: Light or star peg hit - "Coin Collect" by Qvantor, https://freesound.org/people/Qvantor/sounds/878612/
+gift.mp3: Gift or jackpot - "Secret Found" by Qvantor, https://freesound.org/people/Qvantor/sounds/878622/
