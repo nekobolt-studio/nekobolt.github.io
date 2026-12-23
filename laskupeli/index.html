@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Albertin laskupeli</title>
+<title>Laskupeli</title>
 <meta name="claude:search" content="A Finnish first-grade math practice game for a child: addition, subtraction, doubles, halving, comparing numbers, multiplication and division, answered on a big touch number pad. A spiral adventure mode unlocks new skills and mixes in old ones, and unlocked skills can be practised separately. After every ten tasks the child picks a reward game: snow towers, snowball battle, car chase, a three-lane bunny run or star pachinko.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
@@ -196,7 +196,7 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
 
 <section id="home" class="scr on">
   <div>
-    <h1>Albertin laskupeli</h1>
+    <h1>Laskupeli</h1>
     <p class="sub">Laske 10 tehtävää ja pelaa palkintopeliä!</p>
   </div>
   <svg id="hero" viewBox="0 0 560 330" aria-hidden="true">
@@ -634,7 +634,7 @@ $('#skHome').onclick=()=>goHome();
 $('#skGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b)startRound(+b.dataset.l)});
 $('#sndHome').onclick=()=>{S.sound=!S.sound;save();renderSnd()};
 const renderVst=()=>{const st=vs();$('#vstyle').textContent=st.e+' Ääni: '+st.n;$('#vstyle').setAttribute('aria-label','Kertojan ääni: '+st.n+'. Vaihda painamalla.')};
-const VHELLO={Tavallinen:'Hei Albert!',Karhu:'Mörr! Minä olen karhu!',Hiiri:'Iik! Minä olen hiiri!',Robotti:'Piip. Minä olen robotti.'};
+const VHELLO={Tavallinen:'Hei!',Karhu:'Mörr! Minä olen karhu!',Hiiri:'Iik! Minä olen hiiri!',Robotti:'Piip. Minä olen robotti.'};
 $('#vstyle').onclick=()=>{S.vstyle=((S.vstyle||0)+1)%VSTY.length;save();renderVst();say(VHELLO[vs().n],true)};
 renderVst();
 $('#gTower').onclick=()=>startGame('tower',round?round.secs:60);

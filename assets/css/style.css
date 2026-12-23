@@ -679,6 +679,12 @@ button:hover, .button:hover {
     }
 }
 
+@media (min-width: 768px) {
+    .games-grid {
+        grid-template-columns: 1fr 1fr; /* Four games: two even rows */
+    }
+}
+
 .game-card {
     display: flex;
     flex-direction: column;
