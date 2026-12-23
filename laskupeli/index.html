@@ -152,6 +152,9 @@ button:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
 #gtip{position:absolute;left:50%;top:max(64px,14%);transform:translateX(-50%);font-weight:800;font-size:24px;color:#fff;background:rgba(74,44,107,.65);padding:6px 20px;border-radius:22px;pointer-events:none;width:max-content;max-width:90vw;text-align:center;line-height:1.2;transition:opacity .4s}
 #gend{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(74,44,107,.35)}
 #gend.on{display:flex}
+#gend .cf{position:absolute;left:50%;top:45%;width:12px;height:12px;border-radius:3px;pointer-events:none;opacity:0;animation:cf 2.2s cubic-bezier(.15,.7,.3,1) forwards}
+#gend .cf.st{border-radius:50%;width:9px;height:9px}
+@keyframes cf{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}70%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y) + 160px)) rotate(var(--r)) scale(1)}}
 .panel{background:var(--card);color:var(--ink);border-radius:32px;padding:24px 22px;text-align:center;max-width:440px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 .panel h3{font-size:36px;margin:0 0 4px;line-height:1.1}
 .panel p{margin:0 0 18px;font-size:21px;color:var(--soft)}
@@ -648,9 +651,9 @@ $('#gBunny').onclick=()=>startGame('bunny',round?round.secs:60);
 $('#againBtn').onclick=()=>{const sk=round?round.skill:0;endGame();startRound(sk)};
 $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
-function secsLabels(){for(const k of ['Tower','Swarm','Chase','Stars','Pin','Bunny'])$('#g'+k+'S').textContent=round.secs+' sekuntia'}
+function secsLabels(){const M={Tower:'tower',Swarm:'swarm',Chase:'chase',Stars:'stars',Pin:'pinball',Bunny:'bunny'};for(const k in M){const b=bestOf(M[k]);$('#g'+k+'S').innerHTML=round.secs+' sekuntia'+(b?'<br>🏆 '+b:'')}}
 /* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
-const VER='11',BUILT='23.12. 09:06';
+const VER='12',BUILT='23.12. 09:20';
 $('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
 $('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
 $('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
@@ -728,7 +731,7 @@ function drawHint(g,now){
  const want=!!h&&!g.pressing&&((!g.inputs&&now-(g.started||now)>700)||idle>4000||wrong);
  g.hintA=Math.max(0,Math.min(1,(g.hintA||0)+(want?.05:-.15)));if(g.hintA<=0||!h){g.hintT0=0;return}
  if(!g.hintT0)g.hintT0=now;const T=((now-g.hintT0)%1700)/1700,sz=Math.max(60,92/SC),lw=Math.max(2,3/SC);
- const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),xl=L0()+sz*.6,xr=R0()-20-sz*.6;h={...h,x:cl(h.x,xl,xr),x2:h.x2==null?null:cl(h.x2,xl,xr)};
+ const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),xl=L0()+sz*.6,xr=R0()-20-sz*.6;const yb=H-sz*.95;h={...h,x:cl(h.x,xl,xr),x2:h.x2==null?null:cl(h.x2,xl,xr),y:Math.min(h.y,yb),y2:h.y2==null?null:Math.min(h.y2,yb)};
  let x=h.x,y=h.y,press=0;const ring=(cx,cy,t)=>{if(t<0||t>1)return;gx.strokeStyle=`rgba(255,255,255,${.9*(1-t)})`;gx.lineWidth=lw*2;gx.beginPath();gx.arc(cx,cy,sz*(.15+.45*t),0,7);gx.stroke()};
  gx.save();gx.globalAlpha=g.hintA;
  if(h.k==='tap'){press=T<.3?T/.3:T<.45?1:Math.max(0,1-(T-.45)/.2);ring(x,y,(T-.3)/.45)}
@@ -790,10 +793,19 @@ function snowmanArt(hat,down,s=1,scarf,mood){
  if(hat)beanie(0,-16*s,s,hat);
 }
 function aimLine(x,y,a,on){gx.fillStyle=on?'rgba(255,179,92,.9)':'rgba(255,255,255,.45)';for(let i=0;i<7;i++){const d=70+i*26;gx.beginPath();gx.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,4-i*.3,0,7);gx.fill()}}
+/* every reward game keeps its own record; beating it gets a confetti burst and a cheer */
+function bestOf(m){S.best=S.best||{};if(m==='pinball'&&S.pinBest&&!S.best.pinball)S.best.pinball=S.pinBest;return S.best[m]||0}
 function gameOver(title,msg){
- if(!GM||GM.over)return;GM.over=true;save();renderHome();
- $('#gendT').textContent=title;$('#gendP').textContent=msg;$('#gend').classList.add('on');
+ if(!GM||GM.over)return;GM.over=true;const m=GM.mode,sc=GM.score||0,best=bestOf(m),rec=m&&sc>best;
+ if(rec)S.best[m]=sc;save();renderHome();
+ $('#gendT').textContent=rec?'Uusi ennätys!':title;$('#gendP').textContent=msg+(m?(rec?(best?' Vanha ennätys oli '+best+'.':''):' Ennätys: '+best+'.'):'');$('#gend').classList.add('on');
+ if(rec){confetti();sfx.level();setTimeout(()=>{const L=['Uusi ennätys! Mahtavaa!','Jee! Uusi ennätys!','Vau! Teit uuden ennätyksen!'];say(L[Math.floor(Math.random()*L.length)])},350)}
 }
+function confetti(){const box=$('#gend'),mine=[];box.querySelectorAll('.cf').forEach(e=>e.remove());
+ const cs=['#ff8fc7','#ffd166','#7fd1bd','#8fc1ff','#b39cff','#ffa45c'];
+ for(let i=0;i<70;i++){const e=document.createElement('i');e.className='cf'+(i%3?'':' st');const a=Math.random()*Math.PI*2,d=120+Math.random()*Math.min(innerWidth,innerHeight)*.5;
+  e.style.cssText=`--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d-80}px;--r:${Math.random()*720-360}deg;background:${cs[i%cs.length]};animation-delay:${Math.random()*.15}s`;box.appendChild(e);mine.push(e)}
+ setTimeout(()=>mine.forEach(e=>e.remove()),2600)}
 gc.addEventListener('pointerdown',e=>{e.preventDefault();if(!GM||GM.over)return;GM.inputs=(GM.inputs||0)+1;GM.lastIn=performance.now();GM.pressing=true;ac();try{gc.setPointerCapture(e.pointerId)}catch(_){}if(GM.down)GM.down(toW(e))});
 gc.addEventListener('pointermove',e=>{if(GM&&GM.move)GM.move(toW(e))});
 gc.addEventListener('pointerup',e=>{if(GM){GM.pressing=false;GM.lastIn=performance.now()}if(GM&&GM.up)GM.up(toW(e))});
@@ -1347,7 +1359,7 @@ function startPinball(secs){
  const lights=['L','U','M','I'].map((ch,i)=>({ch,x:cxp+(i-1.5)*Math.min(56,pw*.17),y:ty0+tw*.16,lit:false,cd:0}));
  const g=GM={mode:'pinball',run:true,acc:0,parts:[],floats:[],t:0,dur:secs*60,score:0,mult:1,balls:[],wait:null,charge:0,charging:false,idle:0,next:0,dropT:0,cxp,pvY,flips,paja:0,rampN:0,word:0,sg:null,sgN:0,lay:{H,pw,mby,mh,low,ty,slTop,pvY,elfy:elf.y,bR,sgY:0}};
  $('#score').textContent='0';$('#balls').innerHTML='<span class="tbar" style="margin-left:0;flex-basis:200px"><i id="tfill"></i></span><b class="bn" id="tsec"></b><b class="bn" id="pmult"></b>';
- g.hint=()=>{if(g.sg)return g.sg.ph==='pick'?{k:'tap',x:slotX(1),y:sgY}:null;if(g.wait&&!g.balls.length)return {k:'hold',x:cxp,y:H*.62};
+ g.hint=()=>{if(g.sg)return g.sg.ph==='pick'?{k:'tap',x:slotX(1),y:sgY}:null;if(g.wait&&!g.balls.length)return {k:'hold',x:g.wait.x-6,y:g.wait.y+4,force:true};
   for(const b of g.balls)if(b.y>pvY-170&&b.y<pvY+10&&b.vy>0){const sd=b.x<cxp?0:1;if(!flips[sd].up)return {k:'tap',x:cxp+(sd?1:-1)*pw*.3,y:pvY+40}}return null};
  const plungerBall=()=>{g.wait={x:tx1-LW/2,y:H-70,vx:0,vy:0,still:0};g.idle=0};
  const launch=c=>{const b=g.wait;g.wait=null;const vmin=Math.sqrt(2*G*(H-70-ty0))*1.04;b.vy=-vmin*(1+.12*c);b.vx=0;g.balls.push(b);sfx.boom();g.charge=0};
@@ -1382,7 +1394,7 @@ function startPinball(secs){
   const tf=$('#tfill');if(tf)tf.style.width=Math.max(0,100-g.t/g.dur*100)+'%';const ts=$('#tsec');if(ts){const sec=Math.max(0,Math.ceil((g.dur-g.t)/60))+' s';if(ts.textContent!==sec)ts.textContent=sec}
   const pm=$('#pmult');if(pm){const mt=g.mult>1?'x'+g.mult:'';if(pm.textContent!==mt)pm.textContent=mt}
   if(g.charging)g.charge=Math.min(1,g.charge+1/50);
-  if(g.wait&&!g.charging){g.idle++;if(g.balls.length||g.idle>240)launch(.5)}
+  if(g.wait&&!g.charging){g.idle++;if(g.balls.length||g.idle>360)launch(.5)}
   if(g.next&&--g.next===0)plungerBall();
   if(g.dropT&&--g.dropT===0)for(const d of drops)d.up=true;
   for(const l of lights)if(l.cd)l.cd--;
@@ -1428,13 +1440,13 @@ function startPinball(secs){
      if(!elf.hit){elf.hit=40;letter();add(100,elf.x,elf.y-20);sfx.pop();g.floats.push({x:elf.x,y:elf.y-50,l:1.1,t:'Tonttu!'})}}}
    for(const l of lights)if(!l.lit&&!l.cd&&Math.hypot(b.x-l.x,b.y-l.y)<22){l.lit=true;l.cd=30;sfx.star(lights.indexOf(l));add(25,l.x,l.y)}
    if(!b.held&&!b.ramp&&Math.hypot(b.vx,b.vy)<.25&&b.x<lx)b.still++;else b.still=0;if(b.still>120){b.vy=-7;b.vx=(Math.random()-.5)*6;b.still=0}
+   if(b.x>lx&&b.y>H-70&&b.vy>0){if(!g.wait){b.gone=true;g.wait={x:tx1-LW/2,y:H-70,vx:0,vy:0,still:0};g.idle=0;sfx.thud(.1)}else{b.y=H-71;b.vy=-Math.sqrt(2*G*(H-70-ty0))*1.04}}
    if(b.y>H+30)b.dead=true}
   if(lights.every(l=>l.lit)){for(const l of lights)l.lit=false;g.mult=Math.min(5,g.mult+1);letter();g.floats.push({x:cxp,y:ty0+tw*.3,l:1.6,t:'Kerroin x'+g.mult+'!'});sfx.level()}
-  const lost=g.balls.filter(b=>b.dead).length;g.balls=g.balls.filter(b=>!b.dead);
+  const lost=g.balls.filter(b=>b.dead).length;g.balls=g.balls.filter(b=>!b.dead&&!b.gone);
   if(lost&&!g.balls.length&&!g.wait&&!g.next){if(!g.flipN)g.wrongT=performance.now()+5000;g.flipN=0;g.next=50;sfx.ouch();g.floats.push({x:cxp,y:H-200,l:1.3,t:'Hups!'});if(g.mult>1)g.mult--}
   tickFx(g);
-  if(g.t>=g.dur){const best=S.pinBest||0;if(g.score>best){S.pinBest=g.score;save()}
-   sfx.level();gameOver(g.score>best&&best?'Uusi ennätys!':'Peli ohi!',`Pisteet: ${g.score}${best&&g.score<=best?' (ennätys '+best+')':''}`)}
+  if(g.t>=g.dur){sfx.level();gameOver('Peli ohi!',`Pisteet: ${g.score}.`)}
  };
  g.draw=t=>{
   worldBg(t);
