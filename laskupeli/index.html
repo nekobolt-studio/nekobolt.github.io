@@ -427,7 +427,7 @@ function renderSnd(){const b=$('#sndHome'),on=S.sound||VOL('amb')>0||VOL('mus')>
 
 /* ---------- screens ---------- */
 let scene='home';
-function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scene=id;syncScreen()}
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scene=id;syncScreen();if(typeof menuStart==='function'){if(id==='home')menuStart();else menuStop()}}
 function renderHome(){$('#hSkills').textContent=S.unlocked+'/'+MAXL;$('#hStars').textContent=S.stars;$('#hHits').textContent=S.hits;renderSnd()}
 // Keep the screen awake during rounds and rewards, or while explicitly fullscreen.
 const fullBtn=$('#fullBtn'),root=document.documentElement;
@@ -663,11 +663,12 @@ const mixVal=k=>Math.round(100*(k==='sfx'&&!S.sound||k==='nar'&&!S.voice?0:VOL(k
 function renderMix(){for(const i of document.querySelectorAll('.mixr input')){const v=mixVal(i.dataset.k);i.value=v;i.style.setProperty('--p',v+'%');i.nextElementSibling.textContent=v?v+' %':'pois'}}
 let mixPrev=null;
 function mixPreview(k){if(k==='sfx'){sfx.pop();return}if(k==='nar'){say('Hei!');return}
+ if(k==='mus'){menuVol();return}
  const tr=TRACKS.find(t=>t.k===k),C=ac();if(!tr||!C)return;if(mixPrev){try{mixPrev.stop()}catch(e){}mixPrev=null}if(tr.vol<=0)return;
  const L=tr.buf?Promise.resolve():ambLoad(tr);if(L)L.then(()=>{if(!tr.buf)return;const g=C.createGain(),src=C.createBufferSource(),n=C.currentTime;src.buffer=tr.buf;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(tr.vol,n+.3);g.gain.setValueAtTime(tr.vol,n+2.2);g.gain.linearRampToValueAtTime(0,n+2.8);src.connect(g).connect(C.destination);src.start(n,10);src.stop(n+2.9);mixPrev=src})}
 for(const i of document.querySelectorAll('.mixr input')){
  i.addEventListener('input',()=>{const k=i.dataset.k,v=+i.value/100;S.vol=Object.assign({sfx:1,amb:1,mus:1,nar:1},S.vol);
-  if(k==='sfx'){S.sound=v>0;if(v>0)S.vol.sfx=v}else if(k==='nar'){S.voice=v>0;if(!S.voice)stopSay();if(v>0)S.vol.nar=v}else S.vol[k]=v;
+  if(k==='sfx'){S.sound=v>0;if(v>0)S.vol.sfx=v}else if(k==='nar'){S.voice=v>0;if(!S.voice)stopSay();if(v>0)S.vol.nar=v}else S.vol[k]=v;if(k==='mus')menuVol();
   i.style.setProperty('--p',i.value+'%');i.nextElementSibling.textContent=i.value>0?i.value+' %':'pois';renderSnd()});
  i.addEventListener('change',()=>{ac();save();mixPreview(i.dataset.k)})}
 $('#sndHome').onclick=()=>{ac();renderMix();$('#mix').classList.add('on')};
@@ -688,7 +689,7 @@ $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
 function secsLabels(){const M={Tower:'tower',Swarm:'swarm',Chase:'chase',Stars:'stars',Pin:'pinball',Bunny:'bunny'};for(const k in M){const b=bestOf(M[k]);$('#g'+k+'S').innerHTML=round.secs+' sekuntia'+(b?'<br>🏆 '+b:'')}}
 /* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
-const VER='13',BUILT='23.12. 10:10';
+const VER='13',BUILT='23.12. 10:20';
 $('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
 $('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
 $('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
@@ -751,7 +752,7 @@ function startGame(mode,amount){
 }
 /* background sound: Veera's winter ambience under the outdoor games, and her "Frostbound Clash" music in Lumipallosota on top of it.
    Each loops seamlessly (crossfaded files), fades in and out, and dips while the narrator talks. */
-const TRACKS=[{f:'winter',k:'amb',len:52.87,games:['tower','swarm','chase','bunny'],v:.8,d:.35},{f:'snowfight',k:'mus',len:82.65,games:['swarm'],v:.32,d:.12}];
+const TRACKS=[{f:'winter',k:'amb',len:52.87,games:['tower','swarm','chase','bunny'],v:.8,d:.35},{f:'snowfight',k:'mus',len:84.147,games:['swarm'],v:.32,d:.12},{f:'menu',k:'mus',len:90,games:[],v:.4,d:.15}];
 for(const tr of TRACKS){Object.defineProperty(tr,'vol',{get:()=>tr.v*VOL(tr.k)});Object.defineProperty(tr,'duck',{get:()=>tr.d*VOL(tr.k)})}
 const AMB_GAMES=['tower','swarm','chase','bunny'];let ambTalk=0;
 const ambLevel=tr=>ambTalk>performance.now()?tr.duck:tr.vol;
@@ -763,6 +764,15 @@ function ambStart(){const C=ac();if(!C)return;
    tr.src=C.createBufferSource();tr.src.buffer=tr.buf;tr.src.loop=true;tr.src.loopStart=0;tr.src.loopEnd=Math.min(tr.buf.duration,tr.len);tr.src.connect(tr.gain);tr.src.start()};
   if(tr.buf)go();else{const L=ambLoad(tr);if(L)L.then(()=>tr.buf&&go())}}}
 function ambStop(){const C=ac();for(const tr of TRACKS){if(!tr.src)continue;const s=tr.src,g=tr.gain;tr.src=tr.gain=null;try{g.gain.cancelScheduledValues(C.currentTime);g.gain.setValueAtTime(g.gain.value,C.currentTime);g.gain.linearRampToValueAtTime(0,C.currentTime+.6);s.stop(C.currentTime+.65)}catch(e){}}}
+/* "Frost Lace Lullaby" on the home screen and in the sound panel; it starts on the first touch (browsers wait for one) */
+const MENU=TRACKS.find(t=>t.f==='menu');
+function menuStart(){const C=AC;if(!C||C.state!=='running'&&C.state!=='suspended'||MENU.src||scene!=='home'||MENU.vol<=0)return;
+ const go=()=>{if(MENU.src||scene!=='home'||MENU.vol<=0)return;MENU.gain=C.createGain();MENU.gain.gain.setValueAtTime(0,C.currentTime);MENU.gain.gain.linearRampToValueAtTime(ambLevel(MENU),C.currentTime+2);MENU.gain.connect(C.destination);
+  MENU.src=C.createBufferSource();MENU.src.buffer=MENU.buf;MENU.src.loop=true;MENU.src.loopStart=0;MENU.src.loopEnd=Math.min(MENU.buf.duration,MENU.len);MENU.src.connect(MENU.gain);MENU.src.start()};
+ if(MENU.buf)go();else{const L=ambLoad(MENU);if(L)L.then(()=>MENU.buf&&go())}}
+function menuStop(){if(!MENU.src)return;const C=AC,s=MENU.src,g=MENU.gain;MENU.src=MENU.gain=null;try{g.gain.cancelScheduledValues(C.currentTime);g.gain.setValueAtTime(g.gain.value,C.currentTime);g.gain.linearRampToValueAtTime(0,C.currentTime+.8);s.stop(C.currentTime+.85)}catch(e){}}
+function menuVol(){if(!MENU.src)return menuStart();if(MENU.vol<=0)return menuStop();const C=AC,g=MENU.gain.gain;g.cancelScheduledValues(C.currentTime);g.setValueAtTime(g.value,C.currentTime);g.linearRampToValueAtTime(ambLevel(MENU),C.currentTime+.15)}
+document.addEventListener('pointerdown',()=>{if(scene==='home'){ac();menuStart()}},true);
 function ambDuck(sec){ambTalk=performance.now()+sec*1000;const C=ac();if(!C)return;const n=C.currentTime;
  for(const tr of TRACKS){if(!tr.gain)continue;const g=tr.gain.gain;g.cancelScheduledValues(n);g.setValueAtTime(g.value,n);g.linearRampToValueAtTime(tr.duck,n+.2);g.setValueAtTime(tr.duck,n+sec);g.linearRampToValueAtTime(tr.vol,n+sec+.8)}}
 function endGame(){ambStop();if(GM){GM.run=false;if(GM.eng){Matter.Composite.clear(GM.eng.world);Matter.Engine.clear(GM.eng)}GM=null}}
