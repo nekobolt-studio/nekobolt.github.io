@@ -654,7 +654,7 @@ $('#homeBtn2').onclick=()=>{endGame();goHome()};
 function goHome(){renderHome();show('home')}
 function secsLabels(){const M={Tower:'tower',Swarm:'swarm',Chase:'chase',Stars:'stars',Pin:'pinball',Bunny:'bunny'};for(const k in M){const b=bestOf(M[k]);$('#g'+k+'S').innerHTML=round.secs+' sekuntia'+(b?'<br>🏆 '+b:'')}}
 /* version label; the build script stamps BUILT. Tapping it is the grown-ups' shortcut straight to the reward games. */
-const VER='13',BUILT='23.12. 09:51';
+const VER='13',BUILT='23.12. 09:52';
 $('#pVer').textContent='Versio '+VER+(BUILT?', julkaistu '+BUILT:'')+'. Pieni versionumero kotinäytön alareunassa avaa palkintopelit suoraan testattavaksi.';
 $('#verBtn').innerHTML='v'+VER+(BUILT?'<span class="vd"> · '+BUILT+'</span>':'');
 $('#verBtn').onclick=()=>{ac();stopSay();round={i:0,res:[],retry:[],used:new Set(),skill:0,startUnl:S.unlocked,stars:0,shots:10,secs:60,test:true};cur=null;
@@ -719,7 +719,7 @@ function startGame(mode,amount){
 const AMB_GAMES=['tower','swarm','chase','bunny'];let ambBuf=null,ambSrc=null,ambGain=null,ambLoading=null,ambTalk=0;
 const ambLevel=()=>ambTalk>performance.now()?.35:.8;
 function ambLoad(){if(ambBuf||ambLoading)return ambLoading;const C=ac();if(!C)return null;
- ambLoading=fetch('winter.m4a').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))).then(b=>{ambBuf=b;return b}).catch(()=>{ambLoading=null});return ambLoading}
+ ambLoading=fetch('winter.m4a').then(r=>{if(!r.ok)throw 0;return r}).catch(()=>fetch('winter.mp3')).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))).then(b=>{ambBuf=b;return b}).catch(()=>{ambLoading=null});return ambLoading}
 function ambStart(){if(!S.sound||ambSrc)return;const C=ac();if(!C)return;const go=()=>{if(ambSrc||!GM||!AMB_GAMES.includes(GM.mode)||!S.sound)return;
   ambGain=C.createGain();ambGain.gain.setValueAtTime(0,C.currentTime);ambGain.gain.linearRampToValueAtTime(ambLevel(),C.currentTime+1.5);ambGain.connect(C.destination);
   ambSrc=C.createBufferSource();ambSrc.buffer=ambBuf;ambSrc.loop=true;ambSrc.loopStart=0;ambSrc.loopEnd=Math.min(ambBuf.duration,52.87);ambSrc.connect(ambGain);ambSrc.start()};
